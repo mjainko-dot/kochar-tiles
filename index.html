@@ -907,27 +907,30 @@
           { id: 'staff-2', name: 'Suresh (Godown)', pin: '2222' }
         ];
       }
-
+const DEFAULT_DRIVE_URL = 'https://script.google.com/macros/s/AKfycbzbYlXilZktZl4r_6eD7q6vRQjhga_y_u-34vXbFCacjMPk9fw7wPdU6n63wl_LNCsk/exec';
+      
       function loadLocalState() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (parsed && typeof parsed === 'object') {
-              state = Object.assign(state, parsed);
-              if (!Array.isArray(state.tiles)) state.tiles = [];
-              if (!Array.isArray(state.quotes)) state.quotes = [];
-              if (!Array.isArray(state.purchases)) state.purchases = [];
-              if (!Array.isArray(state.staffList)) state.staffList = [];
-              if (!Array.isArray(state.activityLogs)) state.activityLogs = [];
-              return;
-            }
-          }
-        } catch (e) {
-          console.error('Load state error:', e);
-        }
-        seedDefaultData();
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        state = Object.assign(state, parsed);
+        if (!Array.isArray(state.tiles)) state.tiles = [];
+        if (!Array.isArray(state.quotes)) state.quotes = [];
+        if (!Array.isArray(state.purchases)) state.purchases = [];
+        if (!Array.isArray(state.staffList)) state.staffList = [];
+        if (!Array.isArray(state.activityLogs)) state.activityLogs = [];
+        if (!state.driveUrl) state.driveUrl = DEFAULT_DRIVE_URL;
+        return;
       }
+    }
+  } catch (e) {
+    console.error('Load state error:', e);
+  }
+  seedDefaultData();
+  if (!state.driveUrl) state.driveUrl = DEFAULT_DRIVE_URL;
+}
 
       function saveLocalState(pushCloud) {
         try {
