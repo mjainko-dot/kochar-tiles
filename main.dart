@@ -6,13 +6,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 /// ============================================================================
-/// TilePro India — Native Android Showroom Manager (Zero External Packages)
+/// Native Showroom & Inventory Manager (Zero External Packages)
 /// Syncs with Google Drive (15 GB Free Apps Script) & runs offline-first.
 /// ============================================================================
 
-/// Optional: Paste your Google Drive Web App URL here before building the APK
-/// so every phone connects automatically on first launch.
-const String kDefaultCloudUrl = 'https://script.google.com/macros/s/AKfycbzbYlXilZktZl4r_6eD7q6vRQjhga_y_u-34vXbFCacjMPk9fw7wPdU6n63wl_LNCsk/exec';
+const String kDefaultCloudUrl =
+    'https://script.google.com/macros/s/AKfycbzbYlXilZktZl4r_6eD7q6vRQjhga_y_u-34vXbFCacjMPk9fw7wPdU6n63wl_LNCsk/exec';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -50,6 +49,13 @@ String colorToHex(Color c) {
   final g = c.green.toRadixString(16).padLeft(2, '0');
   final b = c.blue.toRadixString(16).padLeft(2, '0');
   return '#${(r + g + b).toUpperCase()}';
+}
+
+String customerKey(String name, String phone) {
+  final digits = phone.replaceAll(RegExp(r'\D'), '');
+  if (digits.length >= 6) return 'ph:$digits';
+  final cleanName = name.trim().toLowerCase();
+  return 'nm:${cleanName.isEmpty ? 'walk-in customer' : cleanName}';
 }
 
 /// ============================================================================
@@ -144,7 +150,7 @@ class TileItem {
     final pBox = (j['pricePerBox'] as num?)?.toDouble() ?? (pSqft * sqft);
     return TileItem(
       id: j['id']?.toString() ?? 'tile',
-      name: j['name']?.toString() ?? 'Tile',
+      name: j['name']?.toString() ?? 'Item',
       category: j['category']?.toString() ?? 'Vitrified',
       size: j['size']?.toString() ?? '2x2 ft',
       finish: j['finish']?.toString() ?? 'Glossy',
@@ -191,7 +197,7 @@ class BillLineItem {
 
   factory BillLineItem.fromJson(Map<String, dynamic> j) => BillLineItem(
         tileId: j['tileId']?.toString() ?? '',
-        name: j['name']?.toString() ?? 'Tile',
+        name: j['name']?.toString() ?? 'Item',
         size: j['size']?.toString() ?? '2x4 ft',
         sqftPerBox: (j['sqftPerBox'] as num?)?.toDouble() ?? 16.0,
         boxes: (j['boxes'] as num?)?.toInt() ?? 1,
@@ -210,6 +216,8 @@ class SaleBill {
   double discount;
   double transport;
   double grandTotal;
+  double paidAmount;
+  double khataBalance;
   int totalBoxes;
   String createdBy;
   String date;
@@ -225,10 +233,17 @@ class SaleBill {
     required this.discount,
     required this.transport,
     required this.grandTotal,
+    double? paidAmount,
+    double? khataBalance,
     required this.totalBoxes,
     required this.createdBy,
     required this.date,
-  });
+  })  : paidAmount = paidAmount ??
+            (paymentMode == 'Credit / Udhaar' ? 0.0 : grandTotal),
+        khataBalance = khataBalance ??
+            (paymentMode == 'Credit / Udhaar'
+                ? max(0.0, grandTotal - (paidAmount ?? 0.0))
+                : 0.0);
 
   Map<String, dynamic> toJson() => {
         'id': id,
@@ -241,27 +256,69 @@ class SaleBill {
         'discount': discount,
         'transport': transport,
         'grandTotal': grandTotal,
+        'paidAmount': paidAmount,
+        'khataBalance': khataBalance,
         'totalBoxes': totalBoxes,
         'createdBy': createdBy,
         'date': date,
       };
 
-  factory SaleBill.fromJson(Map<String, dynamic> j) => SaleBill(
-        id: j['id']?.toString() ?? 'INV',
-        customerName: j['customerName']?.toString() ?? 'Walk-in Customer',
-        customerPhone: j['customerPhone']?.toString() ?? '',
-        customerAddress: j['customerAddress']?.toString() ?? '',
-        paymentMode: j['paymentMode']?.toString() ?? 'Cash',
-        items: (j['items'] as List? ?? [])
-            .map((e) => BillLineItem.fromJson(Map<String, dynamic>.from(e as Map)))
-            .toList(),
-        subtotal: (j['subtotal'] as num?)?.toDouble() ?? 0,
-        discount: (j['discount'] as num?)?.toDouble() ?? 0,
-        transport: (j['transport'] as num?)?.toDouble() ?? 0,
-        grandTotal: (j['grandTotal'] as num?)?.toDouble() ?? 0,
-        totalBoxes: (j['totalBoxes'] as num?)?.toInt() ?? 0,
-        createdBy: j['createdBy']?.toString() ?? 'Staff',
-        date: j['date']?.toString() ?? '',
+  factory SaleBill.fromJson(Map<String, dynamic> j) {
+    final grand = (j['grandTotal'] as num?)?.toDouble() ?? 0;
+    final mode = j['paymentMode']?.toString() ?? 'Cash';
+    final paid = (j['paidAmount'] as num?)?.toDouble() ??
+        (mode == 'Credit / Udhaar' ? 0.0 : grand);
+    final bal = (j['khataBalance'] as num?)?.toDouble() ??
+        max(0.0, grand - paid);
+    return SaleBill(
+      id: j['id']?.toString() ?? 'INV',
+      customerName: j['customerName']?.toString() ?? 'Walk-in Customer',
+      customerPhone: j['customerPhone']?.toString() ?? '',
+      customerAddress: j['customerAddress']?.toString() ?? '',
+      paymentMode: mode,
+      items: (j['items'] as List? ?? [])
+          .map((e) => BillLineItem.fromJson(Map<String, dynamic>.from(e as Map)))
+          .toList(),
+      subtotal: (j['subtotal'] as num?)?.toDouble() ?? 0,
+      discount: (j['discount'] as num?)?.toDouble() ?? 0,
+      transport: (j['transport'] as num?)?.toDouble() ?? 0,
+      grandTotal: grand,
+      paidAmount: paid,
+      khataBalance: bal,
+      totalBoxes: (j['totalBoxes'] as num?)?.toInt() ?? 0,
+      createdBy: j['createdBy']?.toString() ?? 'Staff',
+      date: j['date']?.toString() ?? '',
+    );
+  }
+}
+
+class PurchaseLineItem {
+  String tileId;
+  String name;
+  int boxes;
+  double rateBox;
+
+  PurchaseLineItem({
+    required this.tileId,
+    required this.name,
+    required this.boxes,
+    required this.rateBox,
+  });
+
+  double get lineTotal => boxes * rateBox;
+
+  Map<String, dynamic> toJson() => {
+        'tileId': tileId,
+        'name': name,
+        'boxes': boxes,
+        'rateBox': rateBox,
+      };
+
+  factory PurchaseLineItem.fromJson(Map<String, dynamic> j) => PurchaseLineItem(
+        tileId: j['tileId']?.toString() ?? '',
+        name: j['name']?.toString() ?? 'Item',
+        boxes: (j['boxes'] as num?)?.toInt() ?? 1,
+        rateBox: (j['rateBox'] as num?)?.toDouble() ?? 0,
       );
 }
 
@@ -269,10 +326,8 @@ class PurchaseEntry {
   String id;
   String supplier;
   String invNo;
-  String tileId;
-  String tileName;
+  List<PurchaseLineItem> items;
   int boxes;
-  double rateBox;
   double totalAmount;
   String addedBy;
   String date;
@@ -281,40 +336,161 @@ class PurchaseEntry {
     required this.id,
     required this.supplier,
     required this.invNo,
-    required this.tileId,
-    required this.tileName,
+    required this.items,
     required this.boxes,
-    required this.rateBox,
     required this.totalAmount,
     required this.addedBy,
     required this.date,
   });
 
+  String get summaryText => items
+      .map((i) => '${i.name} (${i.boxes}×${formatINR(i.rateBox)})')
+      .join(', ');
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'supplier': supplier,
         'invNo': invNo,
-        'tileId': tileId,
-        'tileName': tileName,
+        'items': items.map((e) => e.toJson()).toList(),
         'boxes': boxes,
-        'rateBox': rateBox,
         'totalAmount': totalAmount,
         'addedBy': addedBy,
         'date': date,
       };
 
-  factory PurchaseEntry.fromJson(Map<String, dynamic> j) => PurchaseEntry(
-        id: j['id']?.toString() ?? 'PUR',
-        supplier: j['supplier']?.toString() ?? 'Supplier',
-        invNo: j['invNo']?.toString() ?? 'N/A',
+  factory PurchaseEntry.fromJson(Map<String, dynamic> j) {
+    final parsedItems = <PurchaseLineItem>[];
+    if (j['items'] is List) {
+      for (final e in (j['items'] as List)) {
+        parsedItems
+            .add(PurchaseLineItem.fromJson(Map<String, dynamic>.from(e as Map)));
+      }
+    } else if (j['tileName'] != null) {
+      parsedItems.add(PurchaseLineItem(
         tileId: j['tileId']?.toString() ?? '',
-        tileName: j['tileName']?.toString() ?? 'Tile',
+        name: j['tileName']?.toString() ?? 'Item',
         boxes: (j['boxes'] as num?)?.toInt() ?? 0,
         rateBox: (j['rateBox'] as num?)?.toDouble() ?? 0,
+      ));
+    }
+    return PurchaseEntry(
+      id: j['id']?.toString() ?? 'PUR',
+      supplier: j['supplier']?.toString() ?? 'Supplier',
+      invNo: j['invNo']?.toString() ?? 'N/A',
+      items: parsedItems,
+      boxes: (j['boxes'] as num?)?.toInt() ?? 0,
+      totalAmount: (j['totalAmount'] as num?)?.toDouble() ?? 0,
+      addedBy: j['addedBy']?.toString() ?? 'Staff',
+      date: j['date']?.toString() ?? '',
+    );
+  }
+}
+
+class SaleReturnEntry {
+  String id;
+  String customerName;
+  String customerPhone;
+  String tileId;
+  String itemName;
+  int qty;
+  double rate;
+  double totalAmount;
+  String adjustMode; // 'Khata Credit', 'Cash Refund', 'UPI Refund'
+  String date;
+
+  SaleReturnEntry({
+    required this.id,
+    required this.customerName,
+    this.customerPhone = '',
+    required this.tileId,
+    required this.itemName,
+    required this.qty,
+    required this.rate,
+    required this.totalAmount,
+    required this.adjustMode,
+    required this.date,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'customerName': customerName,
+        'customerPhone': customerPhone,
+        'tileId': tileId,
+        'itemName': itemName,
+        'qty': qty,
+        'rate': rate,
+        'totalAmount': totalAmount,
+        'adjustMode': adjustMode,
+        'date': date,
+      };
+
+  factory SaleReturnEntry.fromJson(Map<String, dynamic> j) => SaleReturnEntry(
+        id: j['id']?.toString() ?? 'RET',
+        customerName: j['customerName']?.toString() ?? 'Customer',
+        customerPhone: j['customerPhone']?.toString() ?? '',
+        tileId: j['tileId']?.toString() ?? '',
+        itemName: j['itemName']?.toString() ?? 'Item',
+        qty: (j['qty'] as num?)?.toInt() ?? 1,
+        rate: (j['rate'] as num?)?.toDouble() ?? 0,
         totalAmount: (j['totalAmount'] as num?)?.toDouble() ?? 0,
-        addedBy: j['addedBy']?.toString() ?? 'Staff',
+        adjustMode: j['adjustMode']?.toString() ?? 'Khata Credit',
         date: j['date']?.toString() ?? '',
       );
+}
+
+class KhataPaymentEntry {
+  String id;
+  String customerName;
+  String customerPhone;
+  double amount;
+  String mode;
+  String note;
+  String date;
+
+  KhataPaymentEntry({
+    required this.id,
+    required this.customerName,
+    this.customerPhone = '',
+    required this.amount,
+    this.mode = 'Cash',
+    this.note = '',
+    required this.date,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'customerName': customerName,
+        'customerPhone': customerPhone,
+        'amount': amount,
+        'mode': mode,
+        'note': note,
+        'date': date,
+      };
+
+  factory KhataPaymentEntry.fromJson(Map<String, dynamic> j) =>
+      KhataPaymentEntry(
+        id: j['id']?.toString() ?? 'JAMA',
+        customerName: j['customerName']?.toString() ?? 'Customer',
+        customerPhone: j['customerPhone']?.toString() ?? '',
+        amount: (j['amount'] as num?)?.toDouble() ?? 0,
+        mode: j['mode']?.toString() ?? 'Cash',
+        note: j['note']?.toString() ?? '',
+        date: j['date']?.toString() ?? '',
+      );
+}
+
+class CustomerKhataSummary {
+  final String key;
+  String name;
+  String phone;
+  double billed = 0;
+  double paid = 0;
+  double returned = 0;
+  double jama = 0;
+  double balance = 0;
+  final List> entries = [];
+
+  CustomerKhataSummary(this.key, this.name, this.phone);
 }
 
 class StaffMember {
@@ -378,6 +554,8 @@ class ShowroomStore extends ChangeNotifier {
   List<TileItem> tiles = [];
   List<SaleBill> quotes = [];
   List<PurchaseEntry> purchases = [];
+  List<SaleReturnEntry> returns = [];
+  List<KhataPaymentEntry> khataPayments = [];
   List<StaffMember> staffList = [];
   List<ActivityLog> activityLogs = [];
 
@@ -445,23 +623,23 @@ class ShowroomStore extends ChangeNotifier {
       ),
       TileItem(
         id: 'tile-4',
-        name: 'Burma Teak Wood Plank',
-        category: 'Floor',
-        size: '2x4 ft',
-        finish: 'Satin',
-        color: 'Wood Brown',
-        colorHex: '#8B5A2B',
-        sqftPerBox: 16,
-        tilesPerBox: 2,
+        name: 'Italian Statuario Slab',
+        category: 'Marble',
+        size: 'Slab (Sq.Ft)',
+        finish: 'Glossy',
+        color: 'White',
+        colorHex: '#F1F5F9',
+        sqftPerBox: 1,
+        tilesPerBox: 1,
         priceMode: 'sqft',
-        pricePerSqft: 74,
-        pricePerBox: 1184,
-        stockBoxes: 48,
+        pricePerSqft: 145,
+        pricePerBox: 145,
+        stockBoxes: 320,
       ),
       TileItem(
         id: 'tile-5',
         name: 'Heavy Duty Cobble Stone',
-        category: 'Parking',
+        category: 'Stone',
         size: '1x1 ft',
         finish: 'Rustic',
         color: 'Terracotta',
@@ -472,6 +650,21 @@ class ShowroomStore extends ChangeNotifier {
         pricePerSqft: 38,
         pricePerBox: 380,
         stockBoxes: 210,
+      ),
+      TileItem(
+        id: 'tile-6',
+        name: 'Polymer Tile Adhesive',
+        category: 'Tile Adhesive',
+        size: '20 kg Bag',
+        finish: 'Matte',
+        color: 'Light Grey',
+        colorHex: '#94A3B8',
+        sqftPerBox: 40,
+        tilesPerBox: 1,
+        priceMode: 'box',
+        pricePerSqft: 10.5,
+        pricePerBox: 420,
+        stockBoxes: 65,
       ),
     ];
     staffList = [
@@ -532,6 +725,8 @@ class ShowroomStore extends ChangeNotifier {
         'tiles': tiles.map((e) => e.toJson()).toList(),
         'quotes': quotes.map((e) => e.toJson()).toList(),
         'purchases': purchases.map((e) => e.toJson()).toList(),
+        'returns': returns.map((e) => e.toJson()).toList(),
+        'khataPayments': khataPayments.map((e) => e.toJson()).toList(),
         'staffList': staffList.map((e) => e.toJson()).toList(),
         'activityLogs': activityLogs.map((e) => e.toJson()).toList(),
         'updatedAt': DateTime.now().millisecondsSinceEpoch,
@@ -556,6 +751,18 @@ class ShowroomStore extends ChangeNotifier {
       purchases = (data['purchases'] as List)
           .map((e) =>
               PurchaseEntry.fromJson(Map<String, dynamic>.from(e as Map)))
+          .toList();
+    }
+    if (data['returns'] is List) {
+      returns = (data['returns'] as List)
+          .map((e) =>
+              SaleReturnEntry.fromJson(Map<String, dynamic>.from(e as Map)))
+          .toList();
+    }
+    if (data['khataPayments'] is List) {
+      khataPayments = (data['khataPayments'] as List)
+          .map((e) =>
+              KhataPaymentEntry.fromJson(Map<String, dynamic>.from(e as Map)))
           .toList();
     }
     if (data['staffList'] is List) {
@@ -646,6 +853,78 @@ class ShowroomStore extends ChangeNotifier {
     }
   }
 
+  double get totalStockValue {
+    return tiles.fold<double>(0, (sum, t) {
+      final unitRate = t.effectiveBoxPrice > 0
+          ? t.effectiveBoxPrice
+          : (t.pricePerSqft * max(0.1, t.sqftPerBox));
+      return sum + (t.stockBoxes * unitRate);
+    });
+  }
+
+  int get totalStockUnits {
+    return tiles.fold<int>(0, (sum, t) => sum + t.stockBoxes);
+  }
+
+  Map<String, CustomerKhataSummary> getKhataSummaryMap() {
+    final map = <String, CustomerKhataSummary>{};
+    CustomerKhataSummary ensure(String name, String phone) {
+      final key = customerKey(name, phone);
+      return map.putIfAbsent(
+        key,
+        () => CustomerKhataSummary(
+          key,
+          name.trim().isEmpty ? 'Walk-in Customer' : name.trim(),
+          phone.trim(),
+        ),
+      );
+    }
+
+    for (final q in quotes) {
+      final c = ensure(q.customerName, q.customerPhone);
+      final paid = q.paymentMode == 'Credit / Udhaar' ? q.paidAmount : q.grandTotal;
+      c.billed += q.grandTotal;
+      c.paid += paid;
+      c.entries.add({
+        'time': q.date,
+        'label': 'Invoice ${q.id} (${q.paymentMode})',
+        'amount': q.grandTotal,
+      });
+    }
+
+    for (final r in returns) {
+      if (r.adjustMode != 'Khata Credit') continue;
+      final c = ensure(r.customerName, r.customerPhone);
+      c.returned += r.totalAmount;
+      c.entries.add({
+        'time': r.date,
+        'label': 'Return ${r.id} (${r.itemName} ×${r.qty})',
+        'amount': -r.totalAmount,
+      });
+    }
+
+    for (final p in khataPayments) {
+      final c = ensure(p.customerName, p.customerPhone);
+      c.jama += p.amount;
+      c.entries.add({
+        'time': p.date,
+        'label': 'Jama (${p.mode}${p.note.isNotEmpty ? ' • ${p.note}' : ''})',
+        'amount': -p.amount,
+      });
+    }
+
+    for (final c in map.values) {
+      c.balance = max(0.0, c.billed - c.paid - c.returned - c.jama);
+    }
+    return map;
+  }
+
+  double get totalPendingKhata {
+    return getKhataSummaryMap()
+        .values
+        .fold<double>(0, (sum, c) => sum + c.balance);
+  }
+
   void createFirm(ShopProfile profile, String url) {
     shopProfile = profile;
     if (url.trim().isNotEmpty) {
@@ -732,6 +1011,9 @@ class ShowroomStore extends ChangeNotifier {
       if (existing.name != item.name) {
         changes.add('Name: "${existing.name}" → "${item.name}"');
       }
+      if (existing.category != item.category) {
+        changes.add('Category: ${existing.category} → ${item.category}');
+      }
       if (existing.color != item.color) {
         changes.add('Color: ${existing.color} → ${item.color}');
       }
@@ -741,19 +1023,27 @@ class ShowroomStore extends ChangeNotifier {
             'Sq.Ft Rate: ₹${existing.pricePerSqft.toStringAsFixed(2)} → ₹${item.pricePerSqft.toStringAsFixed(2)}');
       }
       if (existing.stockBoxes != item.stockBoxes) {
-        changes.add('Stock: ${existing.stockBoxes} → ${item.stockBoxes} bx');
+        changes.add('Stock: ${existing.stockBoxes} → ${item.stockBoxes}');
       }
       if (existing.size != item.size) {
         changes.add('Size: ${existing.size} → ${item.size}');
       }
       tiles[idx] = item;
-      logActivity('EDIT_TILE',
+      logActivity('EDIT_ITEM',
           'Edited "${item.name}" [${item.color}]: ${changes.isEmpty ? 'Details updated' : changes.join(', ')}');
     } else {
       tiles.insert(0, item);
-      logActivity('ADD_TILE',
-          'Added "${item.name}" [${item.color}] (${item.size}, ${item.stockBoxes} bx @ ${formatINR(item.effectiveBoxPrice)}/bx)');
+      logActivity('ADD_ITEM',
+          'Added ${item.category} "${item.name}" [${item.color}] (${item.size}, ${item.stockBoxes} @ ${formatINR(item.effectiveBoxPrice)}/unit)');
     }
+  }
+
+  void deleteTile(String tileId) {
+    final idx = tiles.indexWhere((t) => t.id == tileId);
+    if (idx < 0) return;
+    final removed = tiles.removeAt(idx);
+    logActivity(
+        'DELETE_ITEM', 'Deleted "${removed.name}" (${removed.category})');
   }
 
   void adjustStock(String tileId, int delta) {
@@ -764,7 +1054,7 @@ class ShowroomStore extends ChangeNotifier {
     if (prev == next) return;
     tiles[idx].stockBoxes = next;
     logActivity(
-        'STOCK_ADJUST', 'Adjusted "${tiles[idx].name}" stock: $prev → $next bx');
+        'STOCK_ADJUST', 'Adjusted "${tiles[idx].name}" stock: $prev → $next');
   }
 
   void addTileToBill(TileItem tile, {int boxes = 1}) {
@@ -788,7 +1078,7 @@ class ShowroomStore extends ChangeNotifier {
   void addCustomCalcToBill(String sizeLabel, double sqftPerBox, int boxes) {
     activeBillItems.add(BillLineItem(
       tileId: '',
-      name: 'Custom Tile ($sizeLabel)',
+      name: 'Custom Item ($sizeLabel)',
       size: sizeLabel,
       sqftPerBox: sqftPerBox,
       boxes: boxes,
@@ -803,6 +1093,7 @@ class ShowroomStore extends ChangeNotifier {
     required String customerPhone,
     required String customerAddress,
     required String paymentMode,
+    required double paidAmount,
     required double discount,
     required double transport,
   }) {
@@ -819,6 +1110,11 @@ class ShowroomStore extends ChangeNotifier {
       }
     }
     final grandTotal = max(0.0, subtotal - discount + transport);
+    final actualPaid = paymentMode == 'Credit / Udhaar'
+        ? paidAmount.clamp(0.0, grandTotal)
+        : grandTotal;
+    final due = max(0.0, grandTotal - actualPaid);
+
     final bill = SaleBill(
       id: 'INV-${quotes.length + 101}',
       customerName:
@@ -833,40 +1129,100 @@ class ShowroomStore extends ChangeNotifier {
       discount: discount,
       transport: transport,
       grandTotal: grandTotal,
+      paidAmount: actualPaid,
+      khataBalance: due,
       totalBoxes: totalBoxes,
       createdBy: currentUserName ?? 'Staff',
       date: _nowStamp(),
     );
     quotes.insert(0, bill);
     activeBillItems.clear();
-    logActivity('NEW_SALE',
-        'Saved Bill ${bill.id} for ${bill.customerName} [${bill.paymentMode}] ($totalBoxes bx • ${formatINR(grandTotal)})');
+    logActivity('NEW_INVOICE',
+        'Saved ${bill.id} for ${bill.customerName} [$paymentMode, Due: ${formatINR(due)}] (${formatINR(grandTotal)})');
     return bill;
   }
 
-  void addPurchase({
+  void addMultiPurchase({
     required String supplier,
     required String invNo,
-    required TileItem tile,
-    required int boxes,
-    required double rateBox,
+    required List<PurchaseLineItem> items,
+    required bool addToStock,
   }) {
+    final totalAmount = items.fold<double>(0, (s, i) => s + i.lineTotal);
+    final totalUnits = items.fold<int>(0, (s, i) => s + i.boxes);
+
+    if (addToStock) {
+      for (final it in items) {
+        final tIdx = tiles.indexWhere((t) => t.id == it.tileId);
+        if (tIdx >= 0) {
+          tiles[tIdx].stockBoxes += it.boxes;
+        }
+      }
+    }
+
     final entry = PurchaseEntry(
       id: 'PUR-${DateTime.now().millisecondsSinceEpoch}',
       supplier: supplier,
       invNo: invNo.isEmpty ? 'N/A' : invNo,
-      tileId: tile.id,
-      tileName: tile.name,
-      boxes: boxes,
-      rateBox: rateBox,
-      totalAmount: boxes * rateBox,
+      items: items.map((e) => PurchaseLineItem.fromJson(e.toJson())).toList(),
+      boxes: totalUnits,
+      totalAmount: totalAmount,
       addedBy: currentUserName ?? 'Staff',
       date: _nowStamp(),
     );
-    tile.stockBoxes += boxes;
     purchases.insert(0, entry);
     logActivity('PURCHASE_INWARD',
-        'Purchased $boxes bx of "${tile.name}" from $supplier (${formatINR(entry.totalAmount)})');
+        'Multi-item purchase from $supplier (${items.length} items, ${formatINR(totalAmount)})');
+  }
+
+  void addSaleReturn({
+    required String customerName,
+    required String customerPhone,
+    required TileItem tile,
+    required int qty,
+    required double rate,
+    required String adjustMode,
+  }) {
+    tile.stockBoxes += qty;
+    final totalAmount = qty * rate;
+    final entry = SaleReturnEntry(
+      id: 'RET-${DateTime.now().millisecondsSinceEpoch}',
+      customerName: customerName.trim(),
+      customerPhone: customerPhone.trim(),
+      tileId: tile.id,
+      itemName: tile.name,
+      qty: qty,
+      rate: rate,
+      totalAmount: totalAmount,
+      adjustMode: adjustMode,
+      date: _nowStamp(),
+    );
+    returns.insert(0, entry);
+    logActivity('SALE_RETURN',
+        'Return ${entry.id} by ${entry.customerName}: +$qty ${tile.name} (${formatINR(totalAmount)} via $adjustMode)');
+  }
+
+  void recordKhataJama({
+    required String customerName,
+    required String customerPhone,
+    required double amount,
+    required String mode,
+    required String note,
+  }) {
+    khataPayments.insert(
+      0,
+      KhataPaymentEntry(
+        id: 'JAMA-${DateTime.now().millisecondsSinceEpoch}',
+        customerName: customerName,
+        customerPhone: customerPhone,
+        amount: amount,
+        mode: mode,
+        note: note,
+        date: _nowStamp(),
+      ),
+    );
+    logActivity('KHATA_JAMA',
+        'Received ${formatINR(amount)} ($mode) from $customerName');
   }
 
   void addStaff(String name, String pin) {
@@ -911,7 +1267,7 @@ class ShowroomStore extends ChangeNotifier {
   String buildBillPlainText(SaleBill bill) {
     final sb = StringBuffer();
     final firm = shopProfile;
-    sb.writeln('*${firm?.name ?? 'TilePro Showroom'}*');
+    sb.writeln('*${firm?.name ?? 'Firm'}* — INVOICE');
     if (firm != null && firm.address.trim().isNotEmpty) {
       sb.writeln(firm.address.trim());
     }
@@ -922,11 +1278,11 @@ class ShowroomStore extends ChangeNotifier {
       sb.writeln('GSTIN: ${firm.gstin.trim()}');
     }
     sb.writeln('--------------------------------');
-    sb.writeln('BILL OF SUPPLY (${bill.id})');
+    sb.writeln('Invoice No: ${bill.id}');
     sb.writeln('Date: ${bill.date}');
     sb.writeln('Payment Mode: ${bill.paymentMode}');
     sb.writeln(
-        'Customer: ${bill.customerName}${bill.customerPhone.isNotEmpty ? ' (${bill.customerPhone})' : ''}');
+        'Party: ${bill.customerName}${bill.customerPhone.isNotEmpty ? ' (${bill.customerPhone})' : ''}');
     if (bill.customerAddress.isNotEmpty) {
       sb.writeln('Address: ${bill.customerAddress}');
     }
@@ -934,16 +1290,19 @@ class ShowroomStore extends ChangeNotifier {
     for (int i = 0; i < bill.items.length; i++) {
       final it = bill.items[i];
       sb.writeln(
-          '${i + 1}. ${it.name} (${it.size}) - ${it.boxes} bx x ${it.sqftPerBox} sqft @ ₹${it.ratePerSqft.toStringAsFixed(0)} = ${formatINR(it.lineTotal)}');
+          '${i + 1}. ${it.name} (${it.size}) - ${it.boxes} × ${it.sqftPerBox} sqft @ ₹${it.ratePerSqft.toStringAsFixed(0)} = ${formatINR(it.lineTotal)}');
     }
     sb.writeln('--------------------------------');
-    sb.writeln('Total Boxes: ${bill.totalBoxes}');
+    sb.writeln('Total Units: ${bill.totalBoxes}');
     sb.writeln('Subtotal: ${formatINR(bill.subtotal)}');
     if (bill.discount > 0) sb.writeln('Discount: -${formatINR(bill.discount)}');
     if (bill.transport > 0) {
-      sb.writeln('Transport / Unloading: +${formatINR(bill.transport)}');
+      sb.writeln('Transport: +${formatINR(bill.transport)}');
     }
     sb.writeln('GRAND TOTAL: ${formatINR(bill.grandTotal)}');
+    if (bill.khataBalance > 0) {
+      sb.writeln('KHATA BALANCE DUE: ${formatINR(bill.khataBalance)}');
+    }
     return sb.toString();
   }
 }
@@ -965,7 +1324,7 @@ class _TileProAppState extends State<TileProApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'TilePro India',
+      title: 'Showroom Invoice & Inventory',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
@@ -1045,7 +1404,7 @@ class _FirmSetupScreenState extends State<FirmSetupScreen> {
                       child: Icon(Icons.store, color: Colors.white, size: 30),
                     ),
                     const SizedBox(height: 12),
-                    const Text('Create Your Tiles Firm',
+                    const Text('Create Your Firm',
                         style: TextStyle(
                             fontSize: 20, fontWeight: FontWeight.w900)),
                     const SizedBox(height: 4),
@@ -1063,7 +1422,7 @@ class _FirmSetupScreenState extends State<FirmSetupScreen> {
                       controller: gstinCtrl,
                       textCapitalization: TextCapitalization.characters,
                       decoration: const InputDecoration(
-                          labelText: 'GSTIN (Optional - printed on bill)',
+                          labelText: 'GSTIN (Optional - printed on invoice)',
                           border: OutlineInputBorder()),
                     ),
                     const SizedBox(height: 10),
@@ -1235,7 +1594,7 @@ class _PinLoginScreenState extends State<PinLoginScreen> {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      widget.store.shopProfile?.name ?? 'TilePro Showroom',
+                      widget.store.shopProfile?.name ?? 'Showroom',
                       style: const TextStyle(
                           fontSize: 19, fontWeight: FontWeight.w900),
                       textAlign: TextAlign.center,
@@ -1320,7 +1679,7 @@ class MainShowroomShell extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              store.shopProfile?.name ?? 'TilePro India',
+              store.shopProfile?.name ?? 'Showroom',
               style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
             ),
             Text(
@@ -1365,7 +1724,7 @@ class MainShowroomShell extends StatelessWidget {
           const NavigationDestination(
               icon: Icon(Icons.calculate_rounded), label: 'Calc'),
           const NavigationDestination(
-              icon: Icon(Icons.receipt_long_rounded), label: 'Bill'),
+              icon: Icon(Icons.receipt_long_rounded), label: 'Invoice'),
           const NavigationDestination(
               icon: Icon(Icons.menu_book_rounded), label: 'Books'),
           if (isOwner)
@@ -1378,7 +1737,7 @@ class MainShowroomShell extends StatelessWidget {
 }
 
 /// ============================================================================
-/// TAB 1: TILE CATALOG (NO +/- STOCK BUTTONS, WITH COLOUR WHEEL PICKER)
+/// TAB 1: CATALOG (TILES, MARBLE, STONE, TILE ADHESIVE + EDIT DELETE)
 /// ============================================================================
 
 class CatalogTab extends StatefulWidget {
@@ -1402,6 +1761,9 @@ class _CatalogTabState extends State<CatalogTab> {
     'Kitchen',
     'Outdoor',
     'Parking',
+    'Marble',
+    'Stone',
+    'Tile Adhesive',
   ];
 
   static const Map<String, String> colorPresets = {
@@ -1460,16 +1822,57 @@ class _CatalogTabState extends State<CatalogTab> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    existing == null ? 'Add New Tile' : 'Edit Tile Design',
-                    style: const TextStyle(
-                        fontSize: 18, fontWeight: FontWeight.w900),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        existing == null ? 'Add New Item' : 'Edit Item / Design',
+                        style: const TextStyle(
+                            fontSize: 18, fontWeight: FontWeight.w900),
+                      ),
+                      if (existing != null)
+                        TextButton.icon(
+                          icon: const Icon(Icons.delete_outline,
+                              color: Colors.redAccent, size: 18),
+                          label: const Text('Delete',
+                              style: TextStyle(
+                                  color: Colors.redAccent,
+                                  fontWeight: FontWeight.bold)),
+                          onPressed: () async {
+                            final confirm = await showDialog<bool>(
+                              context: ctx,
+                              builder: (dCtx) => AlertDialog(
+                                title: const Text('Delete Item?'),
+                                content: Text(
+                                    'Remove "${existing.name}" from catalog?'),
+                                actions: [
+                                  TextButton(
+                                      onPressed: () =>
+                                          Navigator.pop(dCtx, false),
+                                      child: const Text('Cancel')),
+                                  FilledButton(
+                                    style: FilledButton.styleFrom(
+                                        backgroundColor: Colors.redAccent),
+                                    onPressed: () =>
+                                        Navigator.pop(dCtx, true),
+                                    child: const Text('Delete'),
+                                  ),
+                                ],
+                              ),
+                            );
+                            if (confirm == true && ctx.mounted) {
+                              widget.store.deleteTile(existing.id);
+                              Navigator.pop(ctx);
+                            }
+                          },
+                        ),
+                    ],
                   ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: nameCtrl,
                     decoration: const InputDecoration(
-                        labelText: 'Tile Design Name *',
+                        labelText: 'Item / Design Name *',
                         border: OutlineInputBorder()),
                   ),
                   const SizedBox(height: 10),
@@ -1486,8 +1889,17 @@ class _CatalogTabState extends State<CatalogTab> {
                               .map((c) =>
                                   DropdownMenuItem(value: c, child: Text(c)))
                               .toList(),
-                          onChanged: (v) =>
-                              setSheetState(() => category = v ?? 'Vitrified'),
+                          onChanged: (v) => setSheetState(() {
+                            category = v ?? 'Vitrified';
+                            if (category == 'Marble' || category == 'Stone') {
+                              sizeCtrl.text = 'Slab (Sq.Ft)';
+                              sqftCtrl.text = '1';
+                            } else if (category == 'Tile Adhesive') {
+                              sizeCtrl.text = '20 kg Bag';
+                              sqftCtrl.text = '40';
+                              priceMode = 'box';
+                            }
+                          }),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -1514,7 +1926,7 @@ class _CatalogTabState extends State<CatalogTab> {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  const Text('Tile Color / Colour Wheel',
+                  const Text('Item Color / Colour Wheel',
                       style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.bold,
@@ -1585,9 +1997,12 @@ class _CatalogTabState extends State<CatalogTab> {
                           onChanged: (v) {
                             setSheetState(() {
                               hue = v;
-                              selectedColor =
-                                  HSVColor.fromAHSV(1, hue, sat < 0.15 ? 0.55 : sat, val < 0.3 ? 0.85 : val)
-                                      .toColor();
+                              selectedColor = HSVColor.fromAHSV(
+                                      1,
+                                      hue,
+                                      sat < 0.15 ? 0.55 : sat,
+                                      val < 0.3 ? 0.85 : val)
+                                  .toColor();
                               sat = sat < 0.15 ? 0.55 : sat;
                               val = val < 0.3 ? 0.85 : val;
                               if (colorCtrl.text.trim().isEmpty ||
@@ -1628,7 +2043,7 @@ class _CatalogTabState extends State<CatalogTab> {
                         child: TextField(
                           controller: sizeCtrl,
                           decoration: const InputDecoration(
-                              labelText: 'Tile Size',
+                              labelText: 'Size / Pack',
                               border: OutlineInputBorder()),
                         ),
                       ),
@@ -1638,7 +2053,7 @@ class _CatalogTabState extends State<CatalogTab> {
                           controller: sqftCtrl,
                           keyboardType: TextInputType.number,
                           decoration: const InputDecoration(
-                              labelText: 'Sq.Ft / Box',
+                              labelText: 'Sq.Ft / Unit',
                               border: OutlineInputBorder()),
                         ),
                       ),
@@ -1648,7 +2063,7 @@ class _CatalogTabState extends State<CatalogTab> {
                           controller: tilesBoxCtrl,
                           keyboardType: TextInputType.number,
                           decoration: const InputDecoration(
-                              labelText: 'Pcs / Box',
+                              labelText: 'Pcs / Unit',
                               border: OutlineInputBorder()),
                         ),
                       ),
@@ -1667,7 +2082,7 @@ class _CatalogTabState extends State<CatalogTab> {
                             DropdownMenuItem(
                                 value: 'sqft', child: Text('Per Sq.Ft (₹)')),
                             DropdownMenuItem(
-                                value: 'box', child: Text('Per Box (₹)')),
+                                value: 'box', child: Text('Per Box / Bag (₹)')),
                           ],
                           onChanged: (v) =>
                               setSheetState(() => priceMode = v ?? 'sqft'),
@@ -1680,7 +2095,7 @@ class _CatalogTabState extends State<CatalogTab> {
                           keyboardType: TextInputType.number,
                           decoration: InputDecoration(
                               labelText: priceMode == 'box'
-                                  ? 'Rate / Box (₹)'
+                                  ? 'Rate / Box or Bag (₹)'
                                   : 'Rate / Sq.Ft (₹)',
                               border: const OutlineInputBorder()),
                         ),
@@ -1692,7 +2107,7 @@ class _CatalogTabState extends State<CatalogTab> {
                     controller: stockCtrl,
                     keyboardType: TextInputType.number,
                     decoration: const InputDecoration(
-                        labelText: 'Opening Stock (Boxes)',
+                        labelText: 'Opening Stock (Boxes / Bags / Sq.Ft)',
                         border: OutlineInputBorder()),
                   ),
                   const SizedBox(height: 14),
@@ -1701,14 +2116,13 @@ class _CatalogTabState extends State<CatalogTab> {
                     child: FilledButton(
                       onPressed: () {
                         if (nameCtrl.text.trim().isEmpty) return;
-                        final sqft =
-                            (double.tryParse(sqftCtrl.text) ?? 16).clamp(0.1, 10000.0);
-                        final rate =
-                            (double.tryParse(rateCtrl.text) ?? 0).clamp(0.0, 1000000.0);
+                        final sqft = (double.tryParse(sqftCtrl.text) ?? 16)
+                            .clamp(0.1, 10000.0);
+                        final rate = (double.tryParse(rateCtrl.text) ?? 0)
+                            .clamp(0.0, 1000000.0);
                         final pSqft =
                             priceMode == 'box' ? (rate / sqft) : rate;
-                        final pBox =
-                            priceMode == 'box' ? rate : (rate * sqft);
+                        final pBox = priceMode == 'box' ? rate : (rate * sqft);
 
                         widget.store.upsertTile(TileItem(
                           id: existing?.id ??
@@ -1734,7 +2148,7 @@ class _CatalogTabState extends State<CatalogTab> {
                       },
                       child: const Padding(
                         padding: EdgeInsets.symmetric(vertical: 14),
-                        child: Text('Save Tile',
+                        child: Text('Save Item',
                             style: TextStyle(fontWeight: FontWeight.w800)),
                       ),
                     ),
@@ -1756,20 +2170,21 @@ class _CatalogTabState extends State<CatalogTab> {
       final q = search.toLowerCase();
       final qOk = q.isEmpty ||
           t.name.toLowerCase().contains(q) ||
+          t.category.toLowerCase().contains(q) ||
           t.size.toLowerCase().contains(q) ||
           t.color.toLowerCase().contains(q) ||
           t.finish.toLowerCase().contains(q);
       return catOk && qOk;
     }).toList();
 
-    final totalBoxes = store.tiles.fold<int>(0, (s, t) => s + t.stockBoxes);
+    final totalUnits = store.totalStockUnits;
     final lowCount = store.tiles.where((t) => t.stockBoxes < 15).length;
 
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openTileForm(),
         icon: const Icon(Icons.add),
-        label: const Text('Add Tile'),
+        label: const Text('Add Item'),
       ),
       body: Column(
         children: [
@@ -1777,9 +2192,9 @@ class _CatalogTabState extends State<CatalogTab> {
             padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
             child: Row(
               children: [
-                _statCard('Designs', '${store.tiles.length}', Colors.blueGrey),
+                _statCard('Items', '${store.tiles.length}', Colors.blueGrey),
                 const SizedBox(width: 8),
-                _statCard('Total Stock', '$totalBoxes bx', Colors.green),
+                _statCard('Total Stock', '$totalUnits', Colors.green),
                 const SizedBox(width: 8),
                 _statCard('Low Stock', '$lowCount', Colors.redAccent),
               ],
@@ -1809,7 +2224,7 @@ class _CatalogTabState extends State<CatalogTab> {
               onChanged: (v) => setState(() => search = v),
               decoration: InputDecoration(
                 prefixIcon: const Icon(Icons.search),
-                hintText: 'Search design, size, color, finish...',
+                hintText: 'Search tile, marble, stone, adhesive, color...',
                 isDense: true,
                 border:
                     OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
@@ -1823,6 +2238,11 @@ class _CatalogTabState extends State<CatalogTab> {
               itemBuilder: (ctx, i) {
                 final t = filtered[i];
                 final low = t.stockBoxes < 15;
+                final unitLabel = t.category == 'Tile Adhesive'
+                    ? 'bags'
+                    : (t.category == 'Marble' || t.category == 'Stone')
+                        ? 'sq.ft'
+                        : 'boxes';
                 return Card(
                   margin: const EdgeInsets.only(bottom: 10),
                   shape: RoundedRectangleBorder(
@@ -1851,6 +2271,7 @@ class _CatalogTabState extends State<CatalogTab> {
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(t.size,
+                                    overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
                                         color: Colors.white,
                                         fontSize: 9,
@@ -1882,11 +2303,11 @@ class _CatalogTabState extends State<CatalogTab> {
                                           Colors.amber.shade100,
                                           Colors.amber.shade900),
                                       _pill(
-                                          '₹${t.effectiveBoxPrice.round()}/bx',
+                                          '₹${t.effectiveBoxPrice.round()}/unit',
                                           Colors.grey.shade200,
                                           Colors.black87),
                                       _pill(
-                                          '${t.stockBoxes} boxes',
+                                          '${t.stockBoxes} $unitLabel',
                                           low
                                               ? Colors.red.shade100
                                               : Colors.green.shade100,
@@ -1909,7 +2330,7 @@ class _CatalogTabState extends State<CatalogTab> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              '${t.sqftPerBox} sq.ft/box (${t.tilesPerBox} pcs)',
+                              '${t.sqftPerBox} sq.ft/unit (${t.tilesPerBox} pcs)',
                               style: const TextStyle(
                                   fontSize: 11, color: Colors.grey),
                             ),
@@ -1975,7 +2396,7 @@ class _CatalogTabState extends State<CatalogTab> {
 }
 
 /// ============================================================================
-/// TAB 2: SMART TILE CALCULATOR (WITH CUSTOM TILE SIZE)
+/// TAB 2: SMART CALCULATOR (LENGTHxWIDTH OR DIRECT ROOM SQ.FT)
 /// ============================================================================
 
 class CalculatorTab extends StatefulWidget {
@@ -2051,7 +2472,7 @@ class _CalculatorTabState extends State<CalculatorTab> {
           SegmentedButton<bool>(
             segments: const [
               ButtonSegment(value: false, label: Text('Length × Width')),
-              ButtonSegment(value: true, label: Text('Direct Sq.Ft')),
+              ButtonSegment(value: true, label: Text('Room Square Feet')),
             ],
             selected: {directMode},
             onSelectionChanged: (s) => setState(() => directMode = s.first),
@@ -2066,7 +2487,8 @@ class _CalculatorTabState extends State<CalculatorTab> {
                     keyboardType: TextInputType.number,
                     onChanged: (_) => setState(() {}),
                     decoration: const InputDecoration(
-                        labelText: 'Length (ft)', border: OutlineInputBorder()),
+                        labelText: 'Room Length (ft)',
+                        border: OutlineInputBorder()),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -2076,7 +2498,8 @@ class _CalculatorTabState extends State<CalculatorTab> {
                     keyboardType: TextInputType.number,
                     onChanged: (_) => setState(() {}),
                     decoration: const InputDecoration(
-                        labelText: 'Width (ft)', border: OutlineInputBorder()),
+                        labelText: 'Room Width (ft)',
+                        border: OutlineInputBorder()),
                   ),
                 ),
               ],
@@ -2087,7 +2510,7 @@ class _CalculatorTabState extends State<CalculatorTab> {
               keyboardType: TextInputType.number,
               onChanged: (_) => setState(() {}),
               decoration: const InputDecoration(
-                  labelText: 'Total Area (Sq.Ft)',
+                  labelText: 'Total Room Area (Sq.Ft)',
                   border: OutlineInputBorder()),
             ),
           const SizedBox(height: 10),
@@ -2182,7 +2605,7 @@ class _CalculatorTabState extends State<CalculatorTab> {
                 ? linkedTileId
                 : null,
             decoration: const InputDecoration(
-                labelText: 'Link Catalog Tile (Optional)',
+                labelText: 'Link Catalog Item (Optional)',
                 border: OutlineInputBorder()),
             items: [
               const DropdownMenuItem<String?>(
@@ -2209,16 +2632,16 @@ class _CalculatorTabState extends State<CalculatorTab> {
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text('BOXES REQUIRED',
+                          const Text('BOXES / UNITS REQUIRED',
                               style:
                                   TextStyle(color: Colors.grey, fontSize: 11)),
-                          Text('$boxes Boxes',
+                          Text('$boxes Units',
                               style: const TextStyle(
                                   color: Colors.amber,
                                   fontSize: 28,
                                   fontWeight: FontWeight.w900)),
                           Text(
-                              '${boxes * pcsBox} tiles • ${(boxes * sqftBox).toStringAsFixed(1)} billed sq.ft',
+                              '${boxes * pcsBox} pcs • ${(boxes * sqftBox).toStringAsFixed(1)} billed sq.ft',
                               style: const TextStyle(
                                   color: Colors.white70, fontSize: 11)),
                         ],
@@ -2230,7 +2653,7 @@ class _CalculatorTabState extends State<CalculatorTab> {
                               style:
                                   TextStyle(color: Colors.grey, fontSize: 11)),
                           Text(
-                            linked != null ? formatINR(estCost) : 'Select tile',
+                            linked != null ? formatINR(estCost) : 'Select item',
                             style: const TextStyle(
                                 color: Colors.greenAccent,
                                 fontSize: 18,
@@ -2258,7 +2681,7 @@ class _CalculatorTabState extends State<CalculatorTab> {
                                     sizeLabel, sqftBox, boxes);
                               }
                             },
-                      child: const Text('Send Calculated Boxes to Bill →'),
+                      child: const Text('Send Calculated Quantity to Invoice →'),
                     ),
                   ),
                 ],
@@ -2272,7 +2695,7 @@ class _CalculatorTabState extends State<CalculatorTab> {
 }
 
 /// ============================================================================
-/// SHARED BILL PREVIEW DIALOG (VIEW, COPY & PRINT/SHARE)
+/// SHARED INVOICE PREVIEW DIALOG (VIEW, COPY & PRINT/SHARE)
 /// ============================================================================
 
 void showBillPreviewDialog(
@@ -2284,7 +2707,7 @@ void showBillPreviewDialog(
       title: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          const Text('Bill of Supply',
+          const Text('INVOICE',
               style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
           Text(bill.id,
               style: const TextStyle(
@@ -2299,7 +2722,7 @@ void showBillPreviewDialog(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(firm?.name ?? 'TilePro Showroom',
+              Text(firm?.name ?? 'Firm',
                   style: const TextStyle(
                       fontWeight: FontWeight.w900, fontSize: 16)),
               if (firm != null && firm.address.trim().isNotEmpty)
@@ -2321,7 +2744,7 @@ void showBillPreviewDialog(
                       color: Colors.teal)),
               const SizedBox(height: 6),
               Text(
-                  'Bill To: ${bill.customerName}${bill.customerPhone.isNotEmpty ? ' (${bill.customerPhone})' : ''}',
+                  'Party: ${bill.customerName}${bill.customerPhone.isNotEmpty ? ' (${bill.customerPhone})' : ''}',
                   style: const TextStyle(
                       fontSize: 13, fontWeight: FontWeight.bold)),
               if (bill.customerAddress.isNotEmpty)
@@ -2335,7 +2758,7 @@ void showBillPreviewDialog(
                       children: [
                         Expanded(
                           child: Text(
-                            '${it.name} (${it.size})\n${it.boxes} bx × ${it.sqftPerBox} sqft @ ₹${it.ratePerSqft.toStringAsFixed(0)}',
+                            '${it.name} (${it.size})\n${it.boxes} × ${it.sqftPerBox} sqft @ ₹${it.ratePerSqft.toStringAsFixed(0)}',
                             style: const TextStyle(fontSize: 12),
                           ),
                         ),
@@ -2384,6 +2807,20 @@ void showBillPreviewDialog(
                           color: Color(0xFFD97706))),
                 ],
               ),
+              if (bill.khataBalance > 0) ...[
+                const SizedBox(height: 4),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('Khata Balance Due',
+                        style: TextStyle(
+                            fontWeight: FontWeight.bold, color: Colors.red)),
+                    Text(formatINR(bill.khataBalance),
+                        style: const TextStyle(
+                            fontWeight: FontWeight.w900, color: Colors.red)),
+                  ],
+                ),
+              ],
             ],
           ),
         ),
@@ -2391,14 +2828,14 @@ void showBillPreviewDialog(
       actions: [
         TextButton.icon(
           icon: const Icon(Icons.copy),
-          label: const Text('Copy Bill / Print Text'),
+          label: const Text('Copy Half-A4 Text'),
           onPressed: () {
             Clipboard.setData(
                 ClipboardData(text: store.buildBillPlainText(bill)));
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
                   content: Text(
-                      'Bill copied! Paste in WhatsApp or Bluetooth Printer app.')),
+                      'Invoice copied! Paste in WhatsApp or Bluetooth Printer app.')),
             );
           },
         ),
@@ -2412,7 +2849,7 @@ void showBillPreviewDialog(
 }
 
 /// ============================================================================
-/// TAB 3: BILLING (ADDRESS, PAYMENT MODE, VIEW BILL, SAVE SALE)
+/// TAB 3: INVOICE BILLING (WITH KHATA CREDIT / ADVANCE PAYMENT)
 /// ============================================================================
 
 class BillingTab extends StatefulWidget {
@@ -2427,6 +2864,7 @@ class _BillingTabState extends State<BillingTab> {
   final custNameCtrl = TextEditingController();
   final custPhoneCtrl = TextEditingController();
   final custAddrCtrl = TextEditingController();
+  final paidAmtCtrl = TextEditingController(text: '0');
   final discountCtrl = TextEditingController(text: '0');
   final transportCtrl = TextEditingController(text: '0');
   String paymentMode = 'Cash';
@@ -2449,8 +2887,14 @@ class _BillingTabState extends State<BillingTab> {
     }
     final disc = double.tryParse(discountCtrl.text) ?? 0;
     final trans = double.tryParse(transportCtrl.text) ?? 0;
+    final grand = max(0.0, subtotal - disc + trans);
+    final paid = paymentMode == 'Credit / Udhaar'
+        ? (double.tryParse(paidAmtCtrl.text) ?? 0).clamp(0.0, grand)
+        : grand;
+    final due = max(0.0, grand - paid);
+
     return SaleBill(
-      id: 'EST-${widget.store.quotes.length + 101}',
+      id: 'INV-${widget.store.quotes.length + 101}',
       customerName: custNameCtrl.text.trim().isEmpty
           ? 'Walk-in Customer'
           : custNameCtrl.text.trim(),
@@ -2461,7 +2905,9 @@ class _BillingTabState extends State<BillingTab> {
       subtotal: subtotal,
       discount: disc,
       transport: trans,
-      grandTotal: max(0.0, subtotal - disc + trans),
+      grandTotal: grand,
+      paidAmount: paid,
+      khataBalance: due,
       totalBoxes: boxes,
       createdBy: widget.store.currentUserName ?? 'Staff',
       date: DateTime.now().toString().substring(0, 16),
@@ -2516,16 +2962,45 @@ class _BillingTabState extends State<BillingTab> {
                 .toList(),
             onChanged: (v) => setState(() => paymentMode = v ?? 'Cash'),
           ),
+          if (paymentMode == 'Credit / Udhaar') ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: paidAmtCtrl,
+                    keyboardType: TextInputType.number,
+                    onChanged: (_) => setState(() {}),
+                    decoration: const InputDecoration(
+                        labelText: 'Advance / Paid Now (₹)',
+                        border: OutlineInputBorder()),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: InputDecorator(
+                    decoration: const InputDecoration(
+                        labelText: 'Khata Balance Due',
+                        border: OutlineInputBorder()),
+                    child: Text(formatINR(draft.khataBalance),
+                        style: const TextStyle(
+                            fontWeight: FontWeight.w900, color: Colors.red)),
+                  ),
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: 10),
           DropdownButtonFormField<String?>(
             value: null,
             decoration: const InputDecoration(
-                labelText: '+ Add Tile from Catalog',
+                labelText: '+ Add Item from Catalog',
                 border: OutlineInputBorder()),
             items: store.tiles
                 .map((t) => DropdownMenuItem<String?>(
                     value: t.id,
-                    child: Text('${t.name} (${t.size} • ${t.stockBoxes} bx)')))
+                    child: Text(
+                        '${t.name} (${t.category} • ${t.stockBoxes} in stock)')))
                 .toList(),
             onChanged: (id) {
               if (id == null) return;
@@ -2539,7 +3014,7 @@ class _BillingTabState extends State<BillingTab> {
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 20),
               child: Center(
-                  child: Text('No tiles in bill yet.',
+                  child: Text('No items in invoice yet.',
                       style: TextStyle(color: Colors.grey))),
             )
           else
@@ -2560,7 +3035,7 @@ class _BillingTabState extends State<BillingTab> {
                                 style: const TextStyle(
                                     fontWeight: FontWeight.w800)),
                             Text(
-                                '${item.size} • ${item.boxes} bx × ${item.sqftPerBox} sqft @ ₹${item.ratePerSqft.toStringAsFixed(0)}',
+                                '${item.size} • ${item.boxes} × ${item.sqftPerBox} sqft @ ₹${item.ratePerSqft.toStringAsFixed(0)}',
                                 style: const TextStyle(
                                     fontSize: 11, color: Colors.grey)),
                           ],
@@ -2624,7 +3099,7 @@ class _BillingTabState extends State<BillingTab> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Total (${draft.totalBoxes} bx)',
+                  Text('Total (${draft.totalBoxes} units)',
                       style: const TextStyle(fontWeight: FontWeight.bold)),
                   Text(formatINR(draft.grandTotal),
                       style: const TextStyle(
@@ -2641,7 +3116,7 @@ class _BillingTabState extends State<BillingTab> {
               Expanded(
                 child: OutlinedButton.icon(
                   icon: const Icon(Icons.visibility_outlined),
-                  label: const Text('View Bill'),
+                  label: const Text('View Invoice'),
                   onPressed: store.activeBillItems.isEmpty
                       ? null
                       : () => showBillPreviewDialog(context, store, draft),
@@ -2651,7 +3126,7 @@ class _BillingTabState extends State<BillingTab> {
               Expanded(
                 child: FilledButton.icon(
                   icon: const Icon(Icons.save_outlined),
-                  label: const Text('Save Sale'),
+                  label: const Text('Save Invoice'),
                   onPressed: store.activeBillItems.isEmpty
                       ? null
                       : () {
@@ -2660,19 +3135,21 @@ class _BillingTabState extends State<BillingTab> {
                             customerPhone: custPhoneCtrl.text,
                             customerAddress: custAddrCtrl.text,
                             paymentMode: paymentMode,
+                            paidAmount: double.tryParse(paidAmtCtrl.text) ?? 0,
                             discount: double.tryParse(discountCtrl.text) ?? 0,
                             transport: double.tryParse(transportCtrl.text) ?? 0,
                           );
                           custNameCtrl.clear();
                           custPhoneCtrl.clear();
                           custAddrCtrl.clear();
+                          paidAmtCtrl.text = '0';
                           discountCtrl.text = '0';
                           transportCtrl.text = '0';
                           setState(() => paymentMode = 'Cash');
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                                 content: Text(
-                                    'Saved ${saved.id} & deducted stock!')),
+                                    'Saved ${saved.id} & updated stock!')),
                           );
                         },
                 ),
@@ -2686,7 +3163,7 @@ class _BillingTabState extends State<BillingTab> {
 }
 
 /// ============================================================================
-/// TAB 4: BOOKS (SALE BOOK, PURCHASE BOOK, STOCK STATUS, CUSTOMER HISTORY)
+/// TAB 4: BOOKS (SALE BOOK, MULTI-PURCHASE, RETURN, KHATA, STOCK STATUS)
 /// ============================================================================
 
 class BooksTab extends StatefulWidget {
@@ -2700,24 +3177,37 @@ class BooksTab extends StatefulWidget {
 class _BooksTabState extends State<BooksTab> {
   final supplierCtrl = TextEditingController();
   final invNoCtrl = TextEditingController();
-  final boxesCtrl = TextEditingController(text: '50');
+  final boxesCtrl = TextEditingController(text: '20');
   final rateCtrl = TextEditingController(text: '450');
+  bool addPurchaseToStock = true;
   String? selectedPurTileId;
+  final List<PurchaseLineItem> draftPurchaseItems = [];
+
+  final retCustNameCtrl = TextEditingController();
+  final retCustPhoneCtrl = TextEditingController();
+  final retQtyCtrl = TextEditingController(text: '1');
+  final retRateCtrl = TextEditingController(text: '0');
+  String retAdjustMode = 'Khata Credit';
+  String? selectedRetTileId;
 
   @override
   Widget build(BuildContext context) {
     final store = widget.store;
+    final khataList = store.getKhataSummaryMap().values.toList()
+      ..sort((a, b) => b.balance.compareTo(a.balance));
+
     return DefaultTabController(
-      length: 4,
+      length: 5,
       child: Column(
         children: [
           const TabBar(
             isScrollable: true,
             tabs: [
               Tab(text: 'Sale Book'),
-              Tab(text: 'Purchase Book'),
-              Tab(text: 'Stock Status'),
-              Tab(text: 'Customers'),
+              Tab(text: 'Purchase'),
+              Tab(text: 'Return'),
+              Tab(text: 'Khata'),
+              Tab(text: 'Stock'),
             ],
           ),
           Expanded(
@@ -2725,7 +3215,7 @@ class _BooksTabState extends State<BooksTab> {
               children: [
                 // 1. Sale Book
                 store.quotes.isEmpty
-                    ? const Center(child: Text('No sales recorded yet.'))
+                    ? const Center(child: Text('No invoices recorded yet.'))
                     : ListView.builder(
                         padding: const EdgeInsets.all(12),
                         itemCount: store.quotes.length,
@@ -2738,7 +3228,7 @@ class _BooksTabState extends State<BooksTab> {
                                   style: const TextStyle(
                                       fontWeight: FontWeight.w800)),
                               subtitle: Text(
-                                '${q.date} • ${q.totalBoxes} bx • ${q.paymentMode}${q.customerAddress.isNotEmpty ? '\n${q.customerAddress}' : ''}',
+                                '${q.date} • ${q.totalBoxes} units • ${q.paymentMode}${q.khataBalance > 0 ? ' • Due: ${formatINR(q.khataBalance)}' : ''}',
                                 style: const TextStyle(fontSize: 12),
                               ),
                               trailing: Column(
@@ -2761,7 +3251,7 @@ class _BooksTabState extends State<BooksTab> {
                         },
                       ),
 
-                // 2. Purchase Book
+                // 2. Multi-Item Purchase Book
                 SingleChildScrollView(
                   padding: const EdgeInsets.all(12),
                   child: Column(
@@ -2774,7 +3264,7 @@ class _BooksTabState extends State<BooksTab> {
                               TextField(
                                 controller: supplierCtrl,
                                 decoration: const InputDecoration(
-                                    labelText: 'Supplier / Factory Name',
+                                    labelText: 'Supplier / Factory Name *',
                                     border: OutlineInputBorder()),
                               ),
                               const SizedBox(height: 8),
@@ -2791,12 +3281,13 @@ class _BooksTabState extends State<BooksTab> {
                                     ? selectedPurTileId
                                     : null,
                                 decoration: const InputDecoration(
-                                    labelText: 'Tile Design',
+                                    labelText: 'Select Item',
                                     border: OutlineInputBorder()),
                                 items: store.tiles
                                     .map((t) => DropdownMenuItem<String?>(
                                         value: t.id,
-                                        child: Text('${t.name} (${t.size})')))
+                                        child: Text(
+                                            '${t.name} (${t.category})')))
                                     .toList(),
                                 onChanged: (v) =>
                                     setState(() => selectedPurTileId = v),
@@ -2809,7 +3300,7 @@ class _BooksTabState extends State<BooksTab> {
                                       controller: boxesCtrl,
                                       keyboardType: TextInputType.number,
                                       decoration: const InputDecoration(
-                                          labelText: 'Boxes',
+                                          labelText: 'Qty',
                                           border: OutlineInputBorder()),
                                     ),
                                   ),
@@ -2819,43 +3310,111 @@ class _BooksTabState extends State<BooksTab> {
                                       controller: rateCtrl,
                                       keyboardType: TextInputType.number,
                                       decoration: const InputDecoration(
-                                          labelText: 'Rate / Box (₹)',
+                                          labelText: 'Rate / Unit (₹)',
                                           border: OutlineInputBorder()),
                                     ),
                                   ),
+                                  const SizedBox(width: 8),
+                                  FilledButton.tonal(
+                                    onPressed: () {
+                                      if (selectedPurTileId == null) return;
+                                      final tile = store.tiles.firstWhere(
+                                          (t) => t.id == selectedPurTileId);
+                                      final bx = max(
+                                          1, int.tryParse(boxesCtrl.text) ?? 1);
+                                      final rt = max(
+                                          0.0,
+                                          double.tryParse(rateCtrl.text) ?? 0);
+                                      setState(() {
+                                        draftPurchaseItems.add(PurchaseLineItem(
+                                          tileId: tile.id,
+                                          name: tile.name,
+                                          boxes: bx,
+                                          rateBox: rt,
+                                        ));
+                                      });
+                                    },
+                                    child: const Text('+ Item'),
+                                  ),
                                 ],
                               ),
-                              const SizedBox(height: 10),
+                              if (draftPurchaseItems.isNotEmpty) ...[
+                                const SizedBox(height: 8),
+                                ...draftPurchaseItems.asMap().entries.map((e) =>
+                                    ListTile(
+                                      dense: true,
+                                      contentPadding: EdgeInsets.zero,
+                                      title: Text(
+                                          '${e.value.name} — ${e.value.boxes} × ${formatINR(e.value.rateBox)}'),
+                                      trailing: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(formatINR(e.value.lineTotal),
+                                              style: const TextStyle(
+                                                  fontWeight: FontWeight.bold)),
+                                          IconButton(
+                                            icon: const Icon(Icons.close,
+                                                size: 16),
+                                            onPressed: () => setState(() =>
+                                                draftPurchaseItems
+                                                    .removeAt(e.key)),
+                                          ),
+                                        ],
+                                      ),
+                                    )),
+                              ],
+                              CheckboxListTile(
+                                contentPadding: EdgeInsets.zero,
+                                value: addPurchaseToStock,
+                                title: const Text('Add items to live stock',
+                                    style: TextStyle(fontSize: 12)),
+                                onChanged: (v) => setState(
+                                    () => addPurchaseToStock = v ?? true),
+                              ),
                               SizedBox(
                                 width: double.infinity,
                                 child: FilledButton(
                                   onPressed: () {
-                                    if (supplierCtrl.text.trim().isEmpty ||
-                                        selectedPurTileId == null) {
+                                    if (supplierCtrl.text.trim().isEmpty) {
                                       return;
                                     }
-                                    final tile = store.tiles.firstWhere(
-                                        (t) => t.id == selectedPurTileId);
-                                    final bx =
-                                        int.tryParse(boxesCtrl.text) ?? 1;
-                                    final rt =
-                                        double.tryParse(rateCtrl.text) ?? 0;
-                                    store.addPurchase(
+                                    final itemsToSave =
+                                        List<PurchaseLineItem>.from(
+                                            draftPurchaseItems);
+                                    if (itemsToSave.isEmpty &&
+                                        selectedPurTileId != null) {
+                                      final tile = store.tiles.firstWhere(
+                                          (t) => t.id == selectedPurTileId);
+                                      itemsToSave.add(PurchaseLineItem(
+                                        tileId: tile.id,
+                                        name: tile.name,
+                                        boxes: max(
+                                            1,
+                                            int.tryParse(boxesCtrl.text) ?? 1),
+                                        rateBox: max(
+                                            0.0,
+                                            double.tryParse(rateCtrl.text) ??
+                                                0),
+                                      ));
+                                    }
+                                    if (itemsToSave.isEmpty) return;
+
+                                    store.addMultiPurchase(
                                       supplier: supplierCtrl.text.trim(),
                                       invNo: invNoCtrl.text.trim(),
-                                      tile: tile,
-                                      boxes: max(1, bx),
-                                      rateBox: max(0, rt),
+                                      items: itemsToSave,
+                                      addToStock: addPurchaseToStock,
                                     );
                                     supplierCtrl.clear();
                                     invNoCtrl.clear();
+                                    setState(() => draftPurchaseItems.clear());
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                        SnackBar(
-                                            content: Text(
-                                                'Added +$bx boxes to stock!')));
+                                      const SnackBar(
+                                          content: Text(
+                                              'Multi-item purchase saved!')),
+                                    );
                                   },
-                                  child: const Text(
-                                      '+ Save Purchase & Add to Stock'),
+                                  child: const Text('Save Purchase Entry'),
                                 ),
                               ),
                             ],
@@ -2865,11 +3424,10 @@ class _BooksTabState extends State<BooksTab> {
                       const SizedBox(height: 10),
                       ...store.purchases.map((p) => Card(
                             child: ListTile(
-                              title: Text('${p.supplier} — ${p.tileName}',
+                              title: Text('${p.supplier} (Inv: ${p.invNo})',
                                   style: const TextStyle(
                                       fontWeight: FontWeight.bold)),
-                              subtitle: Text(
-                                  'Inv: ${p.invNo} • +${p.boxes} bx @ ₹${p.rateBox.round()}/bx • ${p.date}'),
+                              subtitle: Text('${p.summaryText}\n${p.date}'),
                               trailing: Text(formatINR(p.totalAmount),
                                   style: const TextStyle(
                                       fontWeight: FontWeight.w900)),
@@ -2879,7 +3437,339 @@ class _BooksTabState extends State<BooksTab> {
                   ),
                 ),
 
-                // 3. Stock Status (Dedicated +/- screen)
+                // 3. Sale Return
+                SingleChildScrollView(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    children: [
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Column(
+                            children: [
+                              TextField(
+                                controller: retCustNameCtrl,
+                                decoration: const InputDecoration(
+                                    labelText: 'Customer Name *',
+                                    border: OutlineInputBorder()),
+                              ),
+                              const SizedBox(height: 8),
+                              TextField(
+                                controller: retCustPhoneCtrl,
+                                keyboardType: TextInputType.phone,
+                                decoration: const InputDecoration(
+                                    labelText: 'Customer Mobile',
+                                    border: OutlineInputBorder()),
+                              ),
+                              const SizedBox(height: 8),
+                              DropdownButtonFormField<String?>(
+                                value: store.tiles
+                                        .any((t) => t.id == selectedRetTileId)
+                                    ? selectedRetTileId
+                                    : null,
+                                decoration: const InputDecoration(
+                                    labelText: 'Returned Item *',
+                                    border: OutlineInputBorder()),
+                                items: store.tiles
+                                    .map((t) => DropdownMenuItem<String?>(
+                                        value: t.id,
+                                        child: Text(
+                                            '${t.name} (₹${t.effectiveBoxPrice.round()}/unit)')))
+                                    .toList(),
+                                onChanged: (v) {
+                                  setState(() {
+                                    selectedRetTileId = v;
+                                    if (v != null) {
+                                      final t = store.tiles
+                                          .firstWhere((item) => item.id == v);
+                                      retRateCtrl.text =
+                                          t.effectiveBoxPrice.round().toString();
+                                    }
+                                  });
+                                },
+                              ),
+                              const SizedBox(height: 8),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: TextField(
+                                      controller: retQtyCtrl,
+                                      keyboardType: TextInputType.number,
+                                      decoration: const InputDecoration(
+                                          labelText: 'Return Qty',
+                                          border: OutlineInputBorder()),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: TextField(
+                                      controller: retRateCtrl,
+                                      keyboardType: TextInputType.number,
+                                      decoration: const InputDecoration(
+                                          labelText: 'Rate / Unit (₹)',
+                                          border: OutlineInputBorder()),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              DropdownButtonFormField<String>(
+                                value: retAdjustMode,
+                                decoration: const InputDecoration(
+                                    labelText: 'Adjustment Mode',
+                                    border: OutlineInputBorder()),
+                                items: const [
+                                  DropdownMenuItem(
+                                      value: 'Khata Credit',
+                                      child: Text('Adjust in Customer Khata')),
+                                  DropdownMenuItem(
+                                      value: 'Cash Refund',
+                                      child: Text('Cash Refund Given')),
+                                  DropdownMenuItem(
+                                      value: 'UPI Refund',
+                                      child: Text('UPI Refund Given')),
+                                ],
+                                onChanged: (v) => setState(() =>
+                                    retAdjustMode = v ?? 'Khata Credit'),
+                              ),
+                              const SizedBox(height: 10),
+                              SizedBox(
+                                width: double.infinity,
+                                child: FilledButton(
+                                  onPressed: () {
+                                    if (retCustNameCtrl.text.trim().isEmpty ||
+                                        selectedRetTileId == null) {
+                                      return;
+                                    }
+                                    final tile = store.tiles.firstWhere(
+                                        (t) => t.id == selectedRetTileId);
+                                    final q =
+                                        max(1, int.tryParse(retQtyCtrl.text) ?? 1);
+                                    final r = max(
+                                        0.0,
+                                        double.tryParse(retRateCtrl.text) ??
+                                            tile.effectiveBoxPrice);
+                                    store.addSaleReturn(
+                                      customerName: retCustNameCtrl.text.trim(),
+                                      customerPhone:
+                                          retCustPhoneCtrl.text.trim(),
+                                      tile: tile,
+                                      qty: q,
+                                      rate: r,
+                                      adjustMode: retAdjustMode,
+                                    );
+                                    retCustNameCtrl.clear();
+                                    retCustPhoneCtrl.clear();
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                          content: Text(
+                                              'Return saved & +$q restocked!')),
+                                    );
+                                  },
+                                  child:
+                                      const Text('Save Sale Return & Restock'),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      ...store.returns.map((r) => Card(
+                            child: ListTile(
+                              title: Text(
+                                  '${r.customerName} — ${r.itemName} (+${r.qty})',
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.bold)),
+                              subtitle: Text('${r.adjustMode} • ${r.date}'),
+                              trailing: Text('-${formatINR(r.totalAmount)}',
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w900,
+                                      color: Colors.red)),
+                            ),
+                          )),
+                    ],
+                  ),
+                ),
+
+                // 4. Customer Khata (Credit / Udhaar)
+                khataList.isEmpty
+                    ? const Center(child: Text('No customer Khata records yet.'))
+                    : ListView.builder(
+                        padding: const EdgeInsets.all(12),
+                        itemCount: khataList.length,
+                        itemBuilder: (ctx, i) {
+                          final c = khataList[i];
+                          return Card(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            child: ExpansionTile(
+                              title: Text(
+                                  '${c.name}${c.phone.isNotEmpty ? ' (${c.phone})' : ''}',
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w800)),
+                              subtitle: Text(
+                                  'Billed: ${formatINR(c.billed)} • Paid/Jama: ${formatINR(c.paid + c.jama + c.returned)}'),
+                              trailing: Text(formatINR(c.balance),
+                                  style: TextStyle(
+                                      fontWeight: FontWeight.w900,
+                                      color: c.balance > 0
+                                          ? Colors.red
+                                          : Colors.green)),
+                              children: [
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                      16, 0, 16, 12),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      FilledButton.tonalIcon(
+                                        icon: const Icon(Icons.payments_outlined),
+                                        label: const Text('+ Record Jama'),
+                                        onPressed: () {
+                                          final amtCtrl = TextEditingController(
+                                              text: c.balance > 0
+                                                  ? c.balance.round().toString()
+                                                  : '');
+                                          final noteCtrl =
+                                              TextEditingController();
+                                          String jamaMode = 'Cash';
+                                          showDialog(
+                                            context: ctx,
+                                            builder: (dCtx) => StatefulBuilder(
+                                              builder: (dCtx, setD) =>
+                                                  AlertDialog(
+                                                title: Text('Jama: ${c.name}'),
+                                                content: Column(
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
+                                                  children: [
+                                                    TextField(
+                                                      controller: amtCtrl,
+                                                      keyboardType:
+                                                          TextInputType.number,
+                                                      decoration:
+                                                          const InputDecoration(
+                                                              labelText:
+                                                                  'Amount Received (₹)',
+                                                              border:
+                                                                  OutlineInputBorder()),
+                                                    ),
+                                                    const SizedBox(height: 8),
+                                                    DropdownButtonFormField<
+                                                        String>(
+                                                      value: jamaMode,
+                                                      decoration:
+                                                          const InputDecoration(
+                                                              labelText:
+                                                                  'Mode',
+                                                              border:
+                                                                  OutlineInputBorder()),
+                                                      items: const [
+                                                        DropdownMenuItem(
+                                                            value: 'Cash',
+                                                            child:
+                                                                Text('Cash')),
+                                                        DropdownMenuItem(
+                                                            value:
+                                                                'UPI / Online',
+                                                            child: Text(
+                                                                'UPI / Online')),
+                                                        DropdownMenuItem(
+                                                            value:
+                                                                'Bank Transfer',
+                                                            child: Text(
+                                                                'Bank Transfer')),
+                                                      ],
+                                                      onChanged: (v) => setD(
+                                                          () => jamaMode =
+                                                              v ?? 'Cash'),
+                                                    ),
+                                                    const SizedBox(height: 8),
+                                                    TextField(
+                                                      controller: noteCtrl,
+                                                      decoration:
+                                                          const InputDecoration(
+                                                              labelText:
+                                                                  'Note (Optional)',
+                                                              border:
+                                                                  OutlineInputBorder()),
+                                                    ),
+                                                  ],
+                                                ),
+                                                actions: [
+                                                  TextButton(
+                                                      onPressed: () =>
+                                                          Navigator.pop(dCtx),
+                                                      child:
+                                                          const Text('Cancel')),
+                                                  FilledButton(
+                                                    onPressed: () {
+                                                      final amt =
+                                                          double.tryParse(
+                                                                  amtCtrl.text) ??
+                                                              0;
+                                                      if (amt <= 0) return;
+                                                      store.recordKhataJama(
+                                                        customerName: c.name,
+                                                        customerPhone: c.phone,
+                                                        amount: amt,
+                                                        mode: jamaMode,
+                                                        note: noteCtrl.text
+                                                            .trim(),
+                                                      );
+                                                      Navigator.pop(dCtx);
+                                                    },
+                                                    child:
+                                                        const Text('Save Jama'),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          );
+                                        },
+                                      ),
+                                      const SizedBox(height: 8),
+                                      ...c.entries.reversed.map((e) {
+                                        final amt = (e['amount'] as num?)
+                                                ?.toDouble() ??
+                                            0;
+                                        return Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                              vertical: 3),
+                                          child: Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.spaceBetween,
+                                            children: [
+                                              Expanded(
+                                                child: Text(
+                                                    '${e['time']} • ${e['label']}',
+                                                    style: const TextStyle(
+                                                        fontSize: 11)),
+                                              ),
+                                              Text(
+                                                '${amt >= 0 ? '+' : '-'}${formatINR(amt.abs())}',
+                                                style: TextStyle(
+                                                    fontSize: 11,
+                                                    fontWeight: FontWeight.bold,
+                                                    color: amt >= 0
+                                                        ? Colors.red
+                                                        : Colors.green),
+                                              ),
+                                            ],
+                                          ),
+                                        );
+                                      }),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+
+                // 5. Stock Status (Dedicated +/- screen)
                 ListView.builder(
                   padding: const EdgeInsets.all(12),
                   itemCount: store.tiles.length,
@@ -2890,7 +3780,7 @@ class _BooksTabState extends State<BooksTab> {
                         title: Text(t.name,
                             style:
                                 const TextStyle(fontWeight: FontWeight.w800)),
-                        subtitle: Text('${t.size} • ${t.color}'),
+                        subtitle: Text('${t.category} • ${t.size} • ${t.color}'),
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -2898,7 +3788,7 @@ class _BooksTabState extends State<BooksTab> {
                               icon: const Icon(Icons.remove_circle_outline),
                               onPressed: () => store.adjustStock(t.id, -1),
                             ),
-                            Text('${t.stockBoxes} bx',
+                            Text('${t.stockBoxes}',
                                 style: TextStyle(
                                     fontWeight: FontWeight.w900,
                                     color: t.stockBoxes < 15
@@ -2914,56 +3804,6 @@ class _BooksTabState extends State<BooksTab> {
                     );
                   },
                 ),
-
-                // 4. Customer History
-                Builder(builder: (ctx) {
-                  final map = <String, Map<String, dynamic>>{};
-                  for (final q in store.quotes) {
-                    final key = (q.customerPhone.isNotEmpty
-                            ? q.customerPhone
-                            : q.customerName)
-                        .toLowerCase();
-                    map.putIfAbsent(
-                        key,
-                        () => {
-                              'name': q.customerName,
-                              'phone': q.customerPhone,
-                              'bills': 0,
-                              'boxes': 0,
-                              'spent': 0.0,
-                            });
-                    map[key]!['bills'] = (map[key]!['bills'] as int) + 1;
-                    map[key]!['boxes'] =
-                        (map[key]!['boxes'] as int) + q.totalBoxes;
-                    map[key]!['spent'] =
-                        (map[key]!['spent'] as double) + q.grandTotal;
-                  }
-                  final list = map.values.toList();
-                  if (list.isEmpty) {
-                    return const Center(
-                        child: Text('No customer history yet.'));
-                  }
-                  return ListView.builder(
-                    padding: const EdgeInsets.all(12),
-                    itemCount: list.length,
-                    itemBuilder: (_, i) {
-                      final c = list[i];
-                      return Card(
-                        child: ListTile(
-                          title: Text(c['name'].toString(),
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.w800)),
-                          subtitle: Text(
-                              '${c['phone'].toString().isEmpty ? 'No phone' : c['phone']} • ${c['bills']} bills • ${c['boxes']} boxes'),
-                          trailing: Text(formatINR(c['spent'] as double),
-                              style: const TextStyle(
-                                  fontWeight: FontWeight.w900,
-                                  color: Color(0xFFD97706))),
-                        ),
-                      );
-                    },
-                  );
-                }),
               ],
             ),
           ),
@@ -2974,7 +3814,7 @@ class _BooksTabState extends State<BooksTab> {
 }
 
 /// ============================================================================
-/// TAB 5: OWNER LIVE DASHBOARD (FIRM & GSTIN SETTINGS, BACKUP, OTP PIN, LOGS)
+/// TAB 5: OWNER LIVE DASHBOARD (STOCK VALUE & UNITS, STAFF, BACKUP, OTP PIN, LOGS)
 /// ============================================================================
 
 class OwnerTab extends StatefulWidget {
@@ -3016,8 +3856,6 @@ class _OwnerTabState extends State<OwnerTab> {
   Widget build(BuildContext context) {
     final store = widget.store;
     final salesSum = store.quotes.fold<double>(0, (s, q) => s + q.grandTotal);
-    final purSum =
-        store.purchases.fold<double>(0, (s, p) => s + p.totalAmount);
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(14),
@@ -3033,13 +3871,16 @@ class _OwnerTabState extends State<OwnerTab> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('TOTAL SALES',
+                        const Text('TOTAL STOCK VALUE',
                             style: TextStyle(fontSize: 10, color: Colors.grey)),
-                        Text(formatINR(salesSum),
+                        Text(formatINR(store.totalStockValue),
                             style: const TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w900,
-                                color: Colors.green)),
+                                color: Color(0xFFD97706))),
+                        Text('${store.totalStockUnits} Boxes / Units',
+                            style: const TextStyle(
+                                fontSize: 11, fontWeight: FontWeight.bold)),
                       ],
                     ),
                   ),
@@ -3052,13 +3893,18 @@ class _OwnerTabState extends State<OwnerTab> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('TOTAL PURCHASES',
+                        const Text('PENDING KHATA',
                             style: TextStyle(fontSize: 10, color: Colors.grey)),
-                        Text(formatINR(purSum),
+                        Text(formatINR(store.totalPendingKhata),
                             style: const TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w900,
-                                color: Colors.blue)),
+                                color: Colors.redAccent)),
+                        Text('Sales: ${formatINR(salesSum)}',
+                            style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.green)),
                       ],
                     ),
                   ),
@@ -3090,7 +3936,7 @@ class _OwnerTabState extends State<OwnerTab> {
                     controller: shopGstinCtrl,
                     textCapitalization: TextCapitalization.characters,
                     decoration: const InputDecoration(
-                        labelText: 'GSTIN (Optional - printed on bill)',
+                        labelText: 'GSTIN (Optional - printed on invoice)',
                         border: OutlineInputBorder()),
                   ),
                   const SizedBox(height: 8),
@@ -3402,7 +4248,7 @@ class _OwnerTabState extends State<OwnerTab> {
                           newStaffPinCtrl.clear();
                           _toast('Staff added!');
                         },
-                        child: const Text('+'),
+                        child: const Text('+ Add'),
                       ),
                     ],
                   ),
