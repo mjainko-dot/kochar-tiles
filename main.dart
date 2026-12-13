@@ -1,282 +1,60 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-// ============================================================================
-// STEP 5: PASTE YOUR GOOGLE DRIVE WEB APP URL BETWEEN THE QUOTES BELOW
-// Example: 'https://script.google.com/macros/s/AKfycb.../exec'
-// ============================================================================
-const String kDefaultCloudUrl = 'https://script.google.com/macros/library/d/18_q2Ou8Tfa8o8CNPmlX9Ie_Os0mEyokT72gpCt9fPwDdPeKsNNuybsVn/1';
+/// ============================================================================
+/// TilePro India — Native Android Showroom Manager (Zero External Packages)
+/// Syncs with Google Drive (15 GB Free Apps Script) & runs offline-first.
+/// ============================================================================
+
+/// Optional: Paste your Google Drive Web App URL here before building the APK
+/// so every phone connects automatically on first launch.
+const String kDefaultCloudUrl = 'https://script.google.com/macros/library/d/18_q2Ou8Tfa8o8CNPmlX9Ie_Os0mEyokT72gpCt9fPwDdPeKsNNuybsVn/2';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(const TileProApp());
 }
 
-// ============================================================================
-// 1. DATA MODELS
-// ============================================================================
-
-class TileItem {
-  String id;
-  String name;
-  String code;
-  String brand;
-  String category;
-  String finish;
-  String size;
-  double sqftPerBox;
-  int pcsPerBox;
-  String priceMode; // 'sqft' or 'box'
-  double pricePerSqft;
-  double pricePerBox;
-  int stockBoxes;
-  int colorValue;
-
-  TileItem({
-    required this.id,
-    required this.name,
-    required this.code,
-    required this.brand,
-    required this.category,
-    required this.finish,
-    required this.size,
-    required this.sqftPerBox,
-    required this.pcsPerBox,
-    required this.priceMode,
-    required this.pricePerSqft,
-    required this.pricePerBox,
-    required this.stockBoxes,
-    required this.colorValue,
-  });
-
-  Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'code': code,
-        'brand': brand,
-        'category': category,
-        'finish': finish,
-        'size': size,
-        'sqftPerBox': sqftPerBox,
-        'pcsPerBox': pcsPerBox,
-        'priceMode': priceMode,
-        'pricePerSqft': pricePerSqft,
-        'pricePerBox': pricePerBox,
-        'stockBoxes': stockBoxes,
-        'colorValue': colorValue,
-      };
-
-  factory TileItem.fromJson(Map<String, dynamic> j) => TileItem(
-        id: j['id']?.toString() ?? 'tile-${DateTime.now().millisecondsSinceEpoch}',
-        name: j['name']?.toString() ?? 'Tile',
-        code: j['code']?.toString() ?? '',
-        brand: j['brand']?.toString() ?? '',
-        category: j['category']?.toString() ?? 'Vitrified',
-        finish: j['finish']?.toString() ?? 'Glossy',
-        size: j['size']?.toString() ?? '2x2 ft',
-        sqftPerBox: (j['sqftPerBox'] as num?)?.toDouble() ?? 16.0,
-        pcsPerBox: (j['pcsPerBox'] as num?)?.toInt() ?? 4,
-        priceMode: j['priceMode']?.toString() ?? 'sqft',
-        pricePerSqft: (j['pricePerSqft'] as num?)?.toDouble() ?? 50.0,
-        pricePerBox: (j['pricePerBox'] as num?)?.toDouble() ?? 800.0,
-        stockBoxes: (j['stockBoxes'] as num?)?.toInt() ?? 0,
-        colorValue: (j['colorValue'] as num?)?.toInt() ?? 0xFFE2E8F0,
-      );
-}
-
-class StaffMember {
-  String id;
-  String name;
-  String pin;
-  String role;
-
-  StaffMember({
-    required this.id,
-    required this.name,
-    required this.pin,
-    this.role = 'staff',
-  });
-
-  Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'pin': pin,
-        'role': role,
-      };
-
-  factory StaffMember.fromJson(Map<String, dynamic> j) => StaffMember(
-        id: j['id']?.toString() ?? 'staff-1',
-        name: j['name']?.toString() ?? 'Staff',
-        pin: j['pin']?.toString() ?? '1111',
-        role: j['role']?.toString() ?? 'staff',
-      );
-}
-
-class BillLineItem {
-  String id;
-  String? tileId;
-  String name;
-  String size;
-  double sqftPerBox;
-  int boxes;
-  double ratePerSqft;
-
-  BillLineItem({
-    required this.id,
-    this.tileId,
-    required this.name,
-    required this.size,
-    required this.sqftPerBox,
-    required this.boxes,
-    required this.ratePerSqft,
-  });
-
-  double get totalSqft => boxes * sqftPerBox;
-  double get lineTotal => totalSqft * ratePerSqft;
-
-  Map<String, dynamic> toJson() => {
-        'id': id,
-        'tileId': tileId,
-        'name': name,
-        'size': size,
-        'sqftPerBox': sqftPerBox,
-        'boxes': boxes,
-        'ratePerSqft': ratePerSqft,
-      };
-
-  factory BillLineItem.fromJson(Map<String, dynamic> j) => BillLineItem(
-        id: j['id']?.toString() ?? 'item',
-        tileId: j['tileId']?.toString(),
-        name: j['name']?.toString() ?? 'Tile',
-        size: j['size']?.toString() ?? '2x2 ft',
-        sqftPerBox: (j['sqftPerBox'] as num?)?.toDouble() ?? 16.0,
-        boxes: (j['boxes'] as num?)?.toInt() ?? 1,
-        ratePerSqft: (j['ratePerSqft'] as num?)?.toDouble() ?? 50.0,
-      );
-}
-
-class SavedQuote {
-  String id;
-  String quoteNo;
-  String date;
-  int createdAt;
-  String createdBy;
-  String customerName;
-  String customerPhone;
-  String customerSite;
-  String docType;
-  List<BillLineItem> items;
-  int totalBoxes;
-  double totalSqft;
-  double subtotal;
-  double discount;
-  double transport;
-  double grandTotal;
-
-  SavedQuote({
-    required this.id,
-    required this.quoteNo,
-    required this.date,
-    required this.createdAt,
-    required this.createdBy,
-    required this.customerName,
-    required this.customerPhone,
-    required this.customerSite,
-    required this.docType,
-    required this.items,
-    required this.totalBoxes,
-    required this.totalSqft,
-    required this.subtotal,
-    required this.discount,
-    required this.transport,
-    required this.grandTotal,
-  });
-
-  Map<String, dynamic> toJson() => {
-        'id': id,
-        'quoteNo': quoteNo,
-        'date': date,
-        'createdAt': createdAt,
-        'createdBy': createdBy,
-        'customerName': customerName,
-        'customerPhone': customerPhone,
-        'customerSite': customerSite,
-        'docType': docType,
-        'items': items.map((e) => e.toJson()).toList(),
-        'totals': {
-          'totalBoxes': totalBoxes,
-          'totalSqft': totalSqft,
-          'subtotal': subtotal,
-          'discount': discount,
-          'transport': transport,
-          'grandTotal': grandTotal,
-        },
-      };
-
-  factory SavedQuote.fromJson(Map<String, dynamic> j) {
-    final totals = (j['totals'] as Map<String, dynamic>?) ?? {};
-    final rawItems = (j['items'] as List?) ?? [];
-    return SavedQuote(
-      id: j['id']?.toString() ?? 'quote',
-      quoteNo: j['quoteNo']?.toString() ?? 'QT-1001',
-      date: j['date']?.toString() ?? '',
-      createdAt: (j['createdAt'] as num?)?.toInt() ?? 0,
-      createdBy: j['createdBy']?.toString() ?? 'Staff',
-      customerName: j['customerName']?.toString() ?? 'Walk-in Customer',
-      customerPhone: j['customerPhone']?.toString() ?? '',
-      customerSite: j['customerSite']?.toString() ?? '',
-      docType: j['docType']?.toString() ?? 'ESTIMATE / QUOTATION',
-      items: rawItems
-          .map((e) => BillLineItem.fromJson(Map<String, dynamic>.from(e)))
-          .toList(),
-      totalBoxes: (totals['totalBoxes'] as num?)?.toInt() ?? 0,
-      totalSqft: (totals['totalSqft'] as num?)?.toDouble() ?? 0,
-      subtotal: (totals['subtotal'] as num?)?.toDouble() ?? 0,
-      discount: (totals['discount'] as num?)?.toDouble() ?? 0,
-      transport: (totals['transport'] as num?)?.toDouble() ?? 0,
-      grandTotal: (totals['grandTotal'] as num?)?.toDouble() ?? 0,
-    );
+String formatINR(num value) {
+  final intVal = value.round();
+  final neg = intVal < 0;
+  final s = intVal.abs().toString();
+  if (s.length <= 3) return '${neg ? '-' : ''}₹$s';
+  final last3 = s.substring(s.length - 3);
+  var rest = s.substring(0, s.length - 3);
+  final parts = <String>[];
+  while (rest.length > 2) {
+    parts.insert(0, rest.substring(rest.length - 2));
+    rest = rest.substring(0, rest.length - 2);
   }
+  if (rest.isNotEmpty) parts.insert(0, rest);
+  return '${neg ? '-' : ''}₹${parts.join(',')},$last3';
 }
 
-class ActivityLog {
-  String actorName;
-  String actorRole;
-  String actionType;
-  String summary;
-  int timestamp;
-  String timeFormatted;
-
-  ActivityLog({
-    required this.actorName,
-    required this.actorRole,
-    required this.actionType,
-    required this.summary,
-    required this.timestamp,
-    required this.timeFormatted,
-  });
-
-  Map<String, dynamic> toJson() => {
-        'actorName': actorName,
-        'actorRole': actorRole,
-        'actionType': actionType,
-        'summary': summary,
-        'timestamp': timestamp,
-        'timeFormatted': timeFormatted,
-      };
-
-  factory ActivityLog.fromJson(Map<String, dynamic> j) => ActivityLog(
-        actorName: j['actorName']?.toString() ?? 'Staff',
-        actorRole: j['actorRole']?.toString() ?? 'staff',
-        actionType: j['actionType']?.toString() ?? 'INFO',
-        summary: j['summary']?.toString() ?? '',
-        timestamp: (j['timestamp'] as num?)?.toInt() ?? 0,
-        timeFormatted: j['timeFormatted']?.toString() ?? '',
-      );
+Color parseHexColor(String? hex, {Color fallback = const Color(0xFFF5F0DC)}) {
+  if (hex == null || hex.isEmpty) return fallback;
+  final clean = hex.replaceAll('#', '').trim();
+  if (clean.length == 6) {
+    final val = int.tryParse('FF$clean', radix: 16);
+    if (val != null) return Color(val);
+  }
+  return fallback;
 }
+
+String colorToHex(Color c) {
+  final r = c.red.toRadixString(16).padLeft(2, '0');
+  final g = c.green.toRadixString(16).padLeft(2, '0');
+  final b = c.blue.toRadixString(16).padLeft(2, '0');
+  return '#${(r + g + b).toUpperCase()}';
+}
+
+/// ============================================================================
+/// DATA MODELS
+/// ============================================================================
 
 class ShopProfile {
   String name;
@@ -287,10 +65,10 @@ class ShopProfile {
 
   ShopProfile({
     required this.name,
-    required this.gstin,
-    required this.phone,
-    required this.address,
-    this.ownerPin = '0000',
+    this.gstin = '',
+    this.phone = '',
+    this.address = '',
+    required this.ownerPin,
   });
 
   Map<String, dynamic> toJson() => {
@@ -302,528 +80,877 @@ class ShopProfile {
       };
 
   factory ShopProfile.fromJson(Map<String, dynamic> j) => ShopProfile(
-        name: j['name']?.toString() ?? 'SHREE GANESH TILES & SANITARYWARE',
-        gstin: j['gstin']?.toString() ?? '23AABCS1429B1Z5',
-        phone: j['phone']?.toString() ?? '+91 98260 12345',
-        address: j['address']?.toString() ??
-            'Plot 42, Marble Market, Hoshangabad Road, Bhopal, MP',
+        name: j['name']?.toString() ?? '',
+        gstin: j['gstin']?.toString() ?? '',
+        phone: j['phone']?.toString() ?? '',
+        address: j['address']?.toString() ?? '',
         ownerPin: j['ownerPin']?.toString() ?? '0000',
       );
 }
 
-// ============================================================================
-// 2. HELPERS (INR FORMATTER & DATE FORMATTER)
-// ============================================================================
+class TileItem {
+  String id;
+  String name;
+  String category;
+  String size;
+  String finish;
+  String color;
+  String colorHex;
+  double sqftPerBox;
+  int tilesPerBox;
+  String priceMode; // 'sqft' or 'box'
+  double pricePerSqft;
+  double pricePerBox;
+  int stockBoxes;
 
-String formatINR(num amount) {
-  final rounded = amount.round();
-  final str = rounded.abs().toString();
-  if (str.length <= 3) return '${rounded < 0 ? '-' : ''}₹$str';
-  final last3 = str.substring(str.length - 3);
-  final rest = str.substring(0, str.length - 3);
-  final reg = RegExp(r'\B(?=(\d{2})+(?!\d))');
-  final formattedRest = rest.replaceAll(reg, ',');
-  return '${rounded < 0 ? '-' : ''}₹$formattedRest,$last3';
-}
+  TileItem({
+    required this.id,
+    required this.name,
+    required this.category,
+    required this.size,
+    required this.finish,
+    this.color = 'Ivory / Cream',
+    this.colorHex = '#F5F0DC',
+    required this.sqftPerBox,
+    required this.tilesPerBox,
+    required this.priceMode,
+    required this.pricePerSqft,
+    required this.pricePerBox,
+    required this.stockBoxes,
+  });
 
-String formatNowLabel() {
-  final now = DateTime.now();
-  const months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
-  ];
-  final hour12 = now.hour % 12 == 0 ? 12 : now.hour % 12;
-  final ampm = now.hour >= 12 ? 'PM' : 'AM';
-  final min = now.minute.toString().padLeft(2, '0');
-  return '$hour12:$min $ampm, ${now.day.toString().padLeft(2, '0')} ${months[now.month - 1]}';
-}
+  double get effectiveBoxPrice =>
+      priceMode == 'box' && pricePerBox > 0 ? pricePerBox : pricePerSqft * sqftPerBox;
 
-String formatDateOnly() {
-  final now = DateTime.now();
-  const months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
-  ];
-  return '${now.day.toString().padLeft(2, '0')} ${months[now.month - 1]} ${now.year}';
-}
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'category': category,
+        'size': size,
+        'finish': finish,
+        'color': color,
+        'colorHex': colorHex,
+        'sqftPerBox': sqftPerBox,
+        'tilesPerBox': tilesPerBox,
+        'priceMode': priceMode,
+        'pricePerSqft': pricePerSqft,
+        'pricePerBox': pricePerBox,
+        'stockBoxes': stockBoxes,
+      };
 
-// ============================================================================
-// 3. CENTRAL APP STORE + FREE FIREBASE CLOUD SYNC ENGINE (NO CREDIT CARD)
-// ============================================================================
-
-class TileProStore extends ChangeNotifier {
-  bool isDark = false;
-  String cloudStatus = 'Local Mode (Setup Free Cloud)';
-  bool cloudConnected = false;
-
-  String cloudApiUrl = kDefaultCloudUrl.trim().replaceAll(RegExp(r'/+$'), '');
-  String cloudApiKey = '';
-  Timer? _pollTimer;
-
-  TileProStore() {
-    if (cloudApiUrl.isNotEmpty) {
-      configureCloudSync(cloudApiUrl, '');
-    }
+  factory TileItem.fromJson(Map<String, dynamic> j) {
+    final sqft = (j['sqftPerBox'] as num?)?.toDouble() ?? 16.0;
+    final pSqft = (j['pricePerSqft'] as num?)?.toDouble() ?? 50.0;
+    final pBox = (j['pricePerBox'] as num?)?.toDouble() ?? (pSqft * sqft);
+    return TileItem(
+      id: j['id']?.toString() ?? 'tile',
+      name: j['name']?.toString() ?? 'Tile',
+      category: j['category']?.toString() ?? 'Vitrified',
+      size: j['size']?.toString() ?? '2x2 ft',
+      finish: j['finish']?.toString() ?? 'Glossy',
+      color: j['color']?.toString() ?? 'Ivory / Cream',
+      colorHex: j['colorHex']?.toString() ?? '#F5F0DC',
+      sqftPerBox: sqft,
+      tilesPerBox: (j['tilesPerBox'] as num?)?.toInt() ?? 4,
+      priceMode: j['priceMode']?.toString() ?? 'sqft',
+      pricePerSqft: pSqft,
+      pricePerBox: pBox,
+      stockBoxes: (j['stockBoxes'] as num?)?.toInt() ?? 0,
+    );
   }
+}
 
-  ShopProfile shop = ShopProfile(
-    name: 'SHREE GANESH TILES & SANITARYWARE',
-    gstin: '23AABCS1429B1Z5',
-    phone: '+91 98260 12345',
-    address: 'Plot 42, Marble Market, Hoshangabad Road, Bhopal, MP',
-    ownerPin: '0000',
-  );
+class BillLineItem {
+  String tileId;
+  String name;
+  String size;
+  double sqftPerBox;
+  int boxes;
+  double ratePerSqft;
 
-  List<StaffMember> staffMembers = [
-    StaffMember(id: 'staff-1', name: 'Ramesh (Counter 1)', pin: '1111'),
-    StaffMember(id: 'staff-2', name: 'Suresh (Godown)', pin: '2222'),
-  ];
+  BillLineItem({
+    required this.tileId,
+    required this.name,
+    required this.size,
+    required this.sqftPerBox,
+    required this.boxes,
+    required this.ratePerSqft,
+  });
 
-  StaffMember? activeUser;
+  double get totalSqft => boxes * sqftPerBox;
+  double get lineTotal => totalSqft * ratePerSqft;
 
-  List<TileItem> tiles = [
-    TileItem(
-      id: 'tile-1',
-      name: 'Statuario Royale Gold',
-      code: 'KAJ-PGVT-401',
-      brand: 'Kajaria Eternity',
-      category: 'Vitrified',
-      finish: 'Glossy',
-      size: '2x4 ft',
-      sqftPerBox: 16,
-      pcsPerBox: 2,
-      priceMode: 'sqft',
-      pricePerSqft: 68,
-      pricePerBox: 1088,
-      stockBoxes: 85,
-      colorValue: 0xFFF8FAFC,
-    ),
-    TileItem(
-      id: 'tile-2',
-      name: 'Bottochino Crema Marble',
-      code: 'SOM-GVT-209',
-      brand: 'Somany Duragres',
-      category: 'Floor',
-      finish: 'Glossy',
-      size: '2x2 ft',
-      sqftPerBox: 16,
-      pcsPerBox: 4,
-      priceMode: 'box',
-      pricePerSqft: 48,
-      pricePerBox: 768,
-      stockBoxes: 120,
-      colorValue: 0xFFF5EBD6,
-    ),
-    TileItem(
-      id: 'tile-3',
-      name: 'Nordic Slate Grey Anti-Skid',
-      code: 'JOH-BTH-112',
-      brand: 'Johnson Marbonite',
-      category: 'Bathroom',
-      finish: 'Matte',
-      size: '1x1 ft',
-      sqftPerBox: 9,
-      pcsPerBox: 9,
-      priceMode: 'box',
-      pricePerSqft: 42,
-      pricePerBox: 378,
-      stockBoxes: 44,
-      colorValue: 0xFF64748B,
-    ),
-    TileItem(
-      id: 'tile-4',
-      name: 'Moroccan Floral Highlighter',
-      code: 'ORI-WL-305',
-      brand: 'Orientbell',
-      category: 'Wall',
-      finish: 'Satin',
-      size: '1x1.5 ft',
-      sqftPerBox: 9,
-      pcsPerBox: 6,
-      priceMode: 'sqft',
-      pricePerSqft: 46,
-      pricePerBox: 414,
-      stockBoxes: 14,
-      colorValue: 0xFF0284C7,
-    ),
-    TileItem(
-      id: 'tile-5',
-      name: 'Heavy Duty Cobble Stone',
-      code: 'NIT-PRK-808',
-      brand: 'Nitco Heavy',
-      category: 'Parking',
-      finish: 'Rustic',
-      size: '1.3x1.3 ft',
-      sqftPerBox: 8.8,
-      pcsPerBox: 5,
-      priceMode: 'box',
-      pricePerSqft: 52,
-      pricePerBox: 457.6,
-      stockBoxes: 65,
-      colorValue: 0xFF78716C,
-    ),
-    TileItem(
-      id: 'tile-6',
-      name: 'Teak Wood Plank Strips',
-      code: 'AGL-OUT-510',
-      brand: 'Asian Granito',
-      category: 'Outdoor',
-      finish: 'Rustic',
-      size: '4x2 ft',
-      sqftPerBox: 16,
-      pcsPerBox: 2,
-      priceMode: 'sqft',
-      pricePerSqft: 64,
-      pricePerBox: 1024,
-      stockBoxes: 9,
-      colorValue: 0xFF92400E,
-    ),
-  ];
+  Map<String, dynamic> toJson() => {
+        'tileId': tileId,
+        'name': name,
+        'size': size,
+        'sqftPerBox': sqftPerBox,
+        'boxes': boxes,
+        'ratePerSqft': ratePerSqft,
+      };
 
-  List<BillLineItem> currentBill = [];
-  List<SavedQuote> savedQuotes = [];
+  factory BillLineItem.fromJson(Map<String, dynamic> j) => BillLineItem(
+        tileId: j['tileId']?.toString() ?? '',
+        name: j['name']?.toString() ?? 'Tile',
+        size: j['size']?.toString() ?? '2x4 ft',
+        sqftPerBox: (j['sqftPerBox'] as num?)?.toDouble() ?? 16.0,
+        boxes: (j['boxes'] as num?)?.toInt() ?? 1,
+        ratePerSqft: (j['ratePerSqft'] as num?)?.toDouble() ?? 50.0,
+      );
+}
+
+class SaleBill {
+  String id;
+  String customerName;
+  String customerPhone;
+  String customerAddress;
+  String paymentMode;
+  List<BillLineItem> items;
+  double subtotal;
+  double discount;
+  double transport;
+  double grandTotal;
+  int totalBoxes;
+  String createdBy;
+  String date;
+
+  SaleBill({
+    required this.id,
+    required this.customerName,
+    this.customerPhone = '',
+    this.customerAddress = '',
+    this.paymentMode = 'Cash',
+    required this.items,
+    required this.subtotal,
+    required this.discount,
+    required this.transport,
+    required this.grandTotal,
+    required this.totalBoxes,
+    required this.createdBy,
+    required this.date,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'customerName': customerName,
+        'customerPhone': customerPhone,
+        'customerAddress': customerAddress,
+        'paymentMode': paymentMode,
+        'items': items.map((e) => e.toJson()).toList(),
+        'subtotal': subtotal,
+        'discount': discount,
+        'transport': transport,
+        'grandTotal': grandTotal,
+        'totalBoxes': totalBoxes,
+        'createdBy': createdBy,
+        'date': date,
+      };
+
+  factory SaleBill.fromJson(Map<String, dynamic> j) => SaleBill(
+        id: j['id']?.toString() ?? 'INV',
+        customerName: j['customerName']?.toString() ?? 'Walk-in Customer',
+        customerPhone: j['customerPhone']?.toString() ?? '',
+        customerAddress: j['customerAddress']?.toString() ?? '',
+        paymentMode: j['paymentMode']?.toString() ?? 'Cash',
+        items: (j['items'] as List? ?? [])
+            .map((e) => BillLineItem.fromJson(Map<String, dynamic>.from(e as Map)))
+            .toList(),
+        subtotal: (j['subtotal'] as num?)?.toDouble() ?? 0,
+        discount: (j['discount'] as num?)?.toDouble() ?? 0,
+        transport: (j['transport'] as num?)?.toDouble() ?? 0,
+        grandTotal: (j['grandTotal'] as num?)?.toDouble() ?? 0,
+        totalBoxes: (j['totalBoxes'] as num?)?.toInt() ?? 0,
+        createdBy: j['createdBy']?.toString() ?? 'Staff',
+        date: j['date']?.toString() ?? '',
+      );
+}
+
+class PurchaseEntry {
+  String id;
+  String supplier;
+  String invNo;
+  String tileId;
+  String tileName;
+  int boxes;
+  double rateBox;
+  double totalAmount;
+  String addedBy;
+  String date;
+
+  PurchaseEntry({
+    required this.id,
+    required this.supplier,
+    required this.invNo,
+    required this.tileId,
+    required this.tileName,
+    required this.boxes,
+    required this.rateBox,
+    required this.totalAmount,
+    required this.addedBy,
+    required this.date,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'supplier': supplier,
+        'invNo': invNo,
+        'tileId': tileId,
+        'tileName': tileName,
+        'boxes': boxes,
+        'rateBox': rateBox,
+        'totalAmount': totalAmount,
+        'addedBy': addedBy,
+        'date': date,
+      };
+
+  factory PurchaseEntry.fromJson(Map<String, dynamic> j) => PurchaseEntry(
+        id: j['id']?.toString() ?? 'PUR',
+        supplier: j['supplier']?.toString() ?? 'Supplier',
+        invNo: j['invNo']?.toString() ?? 'N/A',
+        tileId: j['tileId']?.toString() ?? '',
+        tileName: j['tileName']?.toString() ?? 'Tile',
+        boxes: (j['boxes'] as num?)?.toInt() ?? 0,
+        rateBox: (j['rateBox'] as num?)?.toDouble() ?? 0,
+        totalAmount: (j['totalAmount'] as num?)?.toDouble() ?? 0,
+        addedBy: j['addedBy']?.toString() ?? 'Staff',
+        date: j['date']?.toString() ?? '',
+      );
+}
+
+class StaffMember {
+  String id;
+  String name;
+  String pin;
+
+  StaffMember({required this.id, required this.name, required this.pin});
+
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'pin': pin};
+
+  factory StaffMember.fromJson(Map<String, dynamic> j) => StaffMember(
+        id: j['id']?.toString() ?? 'staff',
+        name: j['name']?.toString() ?? 'Staff',
+        pin: j['pin']?.toString() ?? '1111',
+      );
+}
+
+class ActivityLog {
+  String id;
+  String actor;
+  String role;
+  String action;
+  String detail;
+  String time;
+
+  ActivityLog({
+    required this.id,
+    required this.actor,
+    required this.role,
+    required this.action,
+    required this.detail,
+    required this.time,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'actor': actor,
+        'role': role,
+        'action': action,
+        'detail': detail,
+        'time': time,
+      };
+
+  factory ActivityLog.fromJson(Map<String, dynamic> j) => ActivityLog(
+        id: j['id']?.toString() ?? 'log',
+        actor: j['actor']?.toString() ?? 'System',
+        role: j['role']?.toString() ?? 'system',
+        action: j['action']?.toString() ?? 'INFO',
+        detail: j['detail']?.toString() ?? '',
+        time: j['time']?.toString() ?? '',
+      );
+}
+
+/// ============================================================================
+/// APP STORE (LOCAL FILE PERSISTENCE + GOOGLE DRIVE CLOUD SYNC)
+/// ============================================================================
+
+class ShowroomStore extends ChangeNotifier {
+  ShopProfile? shopProfile;
+  List<TileItem> tiles = [];
+  List<SaleBill> quotes = [];
+  List<PurchaseEntry> purchases = [];
+  List<StaffMember> staffList = [];
   List<ActivityLog> activityLogs = [];
 
-  int activeTabIndex = 0;
+  String cloudUrl = kDefaultCloudUrl;
+  bool cloudConnected = false;
+  String? currentUserName;
+  String? currentUserRole; // 'owner' or 'staff'
 
-  bool get isOwner => activeUser?.role == 'owner';
+  final List<BillLineItem> activeBillItems = [];
+  TileItem? calcPreselectedTile;
+  int currentTabIndex = 0;
+  Timer? _syncTimer;
 
-  bool _isGoogleDriveUrl(String url) => url.contains('script.google.com');
-
-  bool _isFirebaseUrl(String url) =>
-      url.contains('firebaseio.com') || url.contains('firebasedatabase.app');
-
-  void toggleTheme() {
-    isDark = !isDark;
-    notifyListeners();
+  ShowroomStore() {
+    _seedDefaults();
+    _loadLocalState();
   }
 
-  void setTab(int idx) {
-    activeTabIndex = idx;
-    notifyListeners();
+  void _seedDefaults() {
+    tiles = [
+      TileItem(
+        id: 'tile-1',
+        name: 'Statuario Royale Gold',
+        category: 'Vitrified',
+        size: '2x4 ft',
+        finish: 'Glossy',
+        color: 'White / Gold Vein',
+        colorHex: '#F8FAFC',
+        sqftPerBox: 16,
+        tilesPerBox: 2,
+        priceMode: 'sqft',
+        pricePerSqft: 68,
+        pricePerBox: 1088,
+        stockBoxes: 85,
+      ),
+      TileItem(
+        id: 'tile-2',
+        name: 'Kajaria Crema Marfil',
+        category: 'Floor',
+        size: '2x2 ft',
+        finish: 'Glossy',
+        color: 'Ivory / Cream',
+        colorHex: '#F5F0DC',
+        sqftPerBox: 16,
+        tilesPerBox: 4,
+        priceMode: 'sqft',
+        pricePerSqft: 44,
+        pricePerBox: 704,
+        stockBoxes: 140,
+      ),
+      TileItem(
+        id: 'tile-3',
+        name: 'Nordic Slate Charcoal',
+        category: 'Bathroom',
+        size: '1x1.5 ft',
+        finish: 'Matte',
+        color: 'Charcoal / Black',
+        colorHex: '#1E293B',
+        sqftPerBox: 9,
+        tilesPerBox: 6,
+        priceMode: 'sqft',
+        pricePerSqft: 42,
+        pricePerBox: 378,
+        stockBoxes: 62,
+      ),
+      TileItem(
+        id: 'tile-4',
+        name: 'Burma Teak Wood Plank',
+        category: 'Floor',
+        size: '2x4 ft',
+        finish: 'Satin',
+        color: 'Wood Brown',
+        colorHex: '#8B5A2B',
+        sqftPerBox: 16,
+        tilesPerBox: 2,
+        priceMode: 'sqft',
+        pricePerSqft: 74,
+        pricePerBox: 1184,
+        stockBoxes: 48,
+      ),
+      TileItem(
+        id: 'tile-5',
+        name: 'Heavy Duty Cobble Stone',
+        category: 'Parking',
+        size: '1x1 ft',
+        finish: 'Rustic',
+        color: 'Terracotta',
+        colorHex: '#C2410C',
+        sqftPerBox: 10,
+        tilesPerBox: 10,
+        priceMode: 'sqft',
+        pricePerSqft: 38,
+        pricePerBox: 380,
+        stockBoxes: 210,
+      ),
+    ];
+    staffList = [
+      StaffMember(id: 'staff-1', name: 'Ramesh (Counter 1)', pin: '1111'),
+      StaffMember(id: 'staff-2', name: 'Suresh (Godown)', pin: '2222'),
+    ];
   }
 
-  void login(StaffMember user) {
-    activeUser = user;
-    activeTabIndex = user.role == 'owner' ? 4 : 0;
-    logActivity('LOGIN', '${user.name} signed into Android app');
-    notifyListeners();
-  }
-
-  void logout() {
-    activeUser = null;
-    notifyListeners();
-  }
-
-  void logActivity(String actionType, String summary) {
-    final entry = ActivityLog(
-      actorName: activeUser?.name ?? 'Showroom User',
-      actorRole: activeUser?.role ?? 'staff',
-      actionType: actionType,
-      summary: summary,
-      timestamp: DateTime.now().millisecondsSinceEpoch,
-      timeFormatted: formatNowLabel(),
-    );
-    activityLogs.insert(0, entry);
-    if (activityLogs.length > 60) {
-      activityLogs = activityLogs.sublist(0, 60);
-    }
-    notifyListeners();
-    pushToCloud();
-  }
-
-  void adjustStock(TileItem tile, int delta) {
-    tile.stockBoxes = (tile.stockBoxes + delta).clamp(0, 999999);
-    logActivity(
-      'STOCK',
-      '${delta > 0 ? '+' : ''}$delta box on "${tile.name}" (Now ${tile.stockBoxes} boxes)',
-    );
-  }
-
-  void saveTile(TileItem item, bool isEdit) {
-    if (isEdit) {
-      final idx = tiles.indexWhere((t) => t.id == item.id);
-      if (idx != -1) tiles[idx] = item;
-    } else {
-      tiles.insert(0, item);
-    }
-    final rateLabel = item.priceMode == 'box'
-        ? '₹${item.pricePerBox.round()}/box'
-        : '₹${item.pricePerSqft}/sq.ft';
-    logActivity(
-      isEdit ? 'EDIT_TILE' : 'ADD_TILE',
-      '${isEdit ? 'Updated' : 'Added'} "${item.name}" (${item.size}) at $rateLabel • Stock: ${item.stockBoxes} boxes',
-    );
-  }
-
-  void addBillItem(BillLineItem item) {
-    final existing = item.tileId != null
-        ? currentBill.where((e) => e.tileId == item.tileId).toList()
-        : <BillLineItem>[];
-    if (existing.isNotEmpty) {
-      existing.first.boxes += item.boxes;
-    } else {
-      currentBill.add(item);
-    }
-    notifyListeners();
-  }
-
-  void removeBillItem(int idx) {
-    if (idx >= 0 && idx < currentBill.length) {
-      currentBill.removeAt(idx);
-      notifyListeners();
-    }
-  }
-
-  void clearBill() {
-    currentBill.clear();
-    notifyListeners();
-  }
-
-  void saveQuote(SavedQuote q) {
-    savedQuotes.insert(0, q);
-    logActivity(
-      'NEW_BILL',
-      'Generated ${q.docType} ${q.quoteNo} for ${q.customerName} • ${q.totalBoxes} boxes (${formatINR(q.grandTotal)})',
-    );
-  }
-
-  void deleteQuote(int idx) {
-    if (idx >= 0 && idx < savedQuotes.length) {
-      final removed = savedQuotes.removeAt(idx);
-      logActivity(
-        'DELETE_QUOTE',
-        'Deleted ${removed.quoteNo} (${removed.customerName})',
-      );
-    }
-  }
-
-  void addStaff(String name, String pin) {
-    staffMembers.add(StaffMember(
-      id: 'staff-${DateTime.now().millisecondsSinceEpoch}',
-      name: name,
-      pin: pin,
-    ));
-    logActivity('STAFF_MGMT', 'Owner created staff account "$name"');
-  }
-
-  void removeStaff(String id) {
-    if (staffMembers.length <= 1) return;
-    final target = staffMembers.where((s) => s.id == id).toList();
-    staffMembers.removeWhere((s) => s.id == id);
-    if (target.isNotEmpty) {
-      logActivity('STAFF_MGMT', 'Owner removed staff "${target.first.name}"');
-    }
-  }
-
-  void updateShopProfile(ShopProfile updated) {
-    shop = updated;
-    logActivity('SETTINGS', 'Updated showroom profile & GSTIN');
-  }
-
-  // ---- FREE GOOGLE DRIVE (15 GB) & FIREBASE CLOUD SYNC ----
-
-  void configureCloudSync(String url, String key) {
-    cloudApiUrl = url.trim().replaceAll(RegExp(r'/+$'), '');
-    cloudApiKey = key.trim();
-    _pollTimer?.cancel();
-    if (cloudApiUrl.isNotEmpty) {
-      pullFromCloud().then((pulledExisting) {
-        if (!pulledExisting) {
-          pushToCloud();
-        }
-      });
-      _pollTimer = Timer.periodic(
-        const Duration(seconds: 10),
-        (_) => pullFromCloud(),
-      );
-    } else {
-      cloudConnected = false;
-      cloudStatus = 'Local Mode (Setup Free Cloud)';
-      notifyListeners();
-    }
-  }
-
-  Future<bool> testCloudHealth(String url, String key) async {
+  File _getLocalFile() {
     try {
-      final cleanUrl = url.trim().replaceAll(RegExp(r'/+$'), '');
-      final isGDrive = _isGoogleDriveUrl(cleanUrl);
-      final isFb = _isFirebaseUrl(cleanUrl);
-      final Uri targetUri;
-      if (isGDrive) {
-        targetUri = Uri.parse(
-            '$cleanUrl?action=health${key.trim().isNotEmpty ? '&key=${Uri.encodeComponent(key.trim())}' : ''}');
-      } else if (isFb) {
-        targetUri = Uri.parse(
-            '$cleanUrl/.json?shallow=true${key.trim().isNotEmpty ? '&auth=${key.trim()}' : ''}');
-      } else {
-        targetUri = Uri.parse('$cleanUrl/health');
+      final appDir = Directory('/data/user/0/com.tilepro.india.tilepro_app/files');
+      if (appDir.existsSync()) {
+        return File('${appDir.path}/tilepro_local_state.json');
       }
+    } catch (_) {}
+    return File('${Directory.systemTemp.path}/tilepro_local_state.json');
+  }
 
-      final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
-      final req = await client.getUrl(targetUri);
-      req.followRedirects = true;
-      if (!isGDrive && !isFb && key.trim().isNotEmpty) {
-        req.headers.set('x-api-key', key.trim());
+  Future<void> _loadLocalState() async {
+    try {
+      final f = _getLocalFile();
+      if (await f.exists()) {
+        final raw = await f.readAsString();
+        final data = jsonDecode(raw) as Map<String, dynamic>;
+        _applyJsonState(data);
+        if (data['cloudUrl'] != null && data['cloudUrl'].toString().isNotEmpty) {
+          cloudUrl = data['cloudUrl'].toString();
+        }
+        notifyListeners();
       }
+    } catch (_) {}
+
+    if (cloudUrl.isNotEmpty) {
+      await pullFromCloud();
+      _startPeriodicSync();
+    }
+  }
+
+  Future<void> _saveLocalState() async {
+    try {
+      final f = _getLocalFile();
+      final map = exportStateMap();
+      map['cloudUrl'] = cloudUrl;
+      await f.writeAsString(jsonEncode(map));
+    } catch (_) {}
+  }
+
+  void _startPeriodicSync() {
+    _syncTimer?.cancel();
+    if (cloudUrl.isEmpty) return;
+    _syncTimer = Timer.periodic(const Duration(seconds: 15), (_) {
+      pullFromCloud();
+    });
+  }
+
+  Map<String, dynamic> exportStateMap() => {
+        'shopProfile': shopProfile?.toJson(),
+        'tiles': tiles.map((e) => e.toJson()).toList(),
+        'quotes': quotes.map((e) => e.toJson()).toList(),
+        'purchases': purchases.map((e) => e.toJson()).toList(),
+        'staffList': staffList.map((e) => e.toJson()).toList(),
+        'activityLogs': activityLogs.map((e) => e.toJson()).toList(),
+        'updatedAt': DateTime.now().millisecondsSinceEpoch,
+      };
+
+  void _applyJsonState(Map<String, dynamic> data) {
+    if (data['shopProfile'] is Map) {
+      shopProfile = ShopProfile.fromJson(
+          Map<String, dynamic>.from(data['shopProfile'] as Map));
+    }
+    if (data['tiles'] is List) {
+      tiles = (data['tiles'] as List)
+          .map((e) => TileItem.fromJson(Map<String, dynamic>.from(e as Map)))
+          .toList();
+    }
+    if (data['quotes'] is List) {
+      quotes = (data['quotes'] as List)
+          .map((e) => SaleBill.fromJson(Map<String, dynamic>.from(e as Map)))
+          .toList();
+    }
+    if (data['purchases'] is List) {
+      purchases = (data['purchases'] as List)
+          .map((e) =>
+              PurchaseEntry.fromJson(Map<String, dynamic>.from(e as Map)))
+          .toList();
+    }
+    if (data['staffList'] is List) {
+      staffList = (data['staffList'] as List)
+          .map((e) => StaffMember.fromJson(Map<String, dynamic>.from(e as Map)))
+          .toList();
+    }
+    if (data['activityLogs'] is List) {
+      activityLogs = (data['activityLogs'] as List)
+          .map((e) => ActivityLog.fromJson(Map<String, dynamic>.from(e as Map)))
+          .toList();
+    }
+  }
+
+  String _nowStamp() {
+    final now = DateTime.now();
+    final d = now.day.toString().padLeft(2, '0');
+    final m = now.month.toString().padLeft(2, '0');
+    final h = now.hour.toString().padLeft(2, '0');
+    final min = now.minute.toString().padLeft(2, '0');
+    return '$d/$m/${now.year} $h:$min';
+  }
+
+  void logActivity(String action, String detail) {
+    activityLogs.insert(
+      0,
+      ActivityLog(
+        id: 'log-${DateTime.now().millisecondsSinceEpoch}',
+        actor: currentUserName ?? 'System',
+        role: currentUserRole ?? 'system',
+        action: action,
+        detail: detail,
+        time: _nowStamp(),
+      ),
+    );
+    if (activityLogs.length > 150) {
+      activityLogs = activityLogs.sublist(0, 150);
+    }
+    _saveLocalState();
+    pushToCloud();
+    notifyListeners();
+  }
+
+  Future<bool> pushToCloud() async {
+    if (cloudUrl.trim().isEmpty) return false;
+    final client = HttpClient();
+    try {
+      final uri = Uri.parse(cloudUrl.trim());
+      final req = await client.postUrl(uri);
+      req.followRedirects = true;
+      req.headers.set('Content-Type', 'text/plain; charset=utf-8');
+      req.write(jsonEncode(exportStateMap()));
       final res = await req.close();
-      await res.drain<void>();
-      client.close();
-      return res.statusCode >= 200 && res.statusCode < 300;
+      await res.drain();
+      cloudConnected = res.statusCode >= 200 && res.statusCode < 400;
+      notifyListeners();
+      return cloudConnected;
     } catch (_) {
       return false;
+    } finally {
+      client.close();
     }
   }
 
   Future<bool> pullFromCloud() async {
-    if (cloudApiUrl.isEmpty) return false;
+    if (cloudUrl.trim().isEmpty) return false;
+    final client = HttpClient();
     try {
-      final isGDrive = _isGoogleDriveUrl(cloudApiUrl);
-      final isFb = _isFirebaseUrl(cloudApiUrl);
-      final Uri targetUri;
-      if (isGDrive) {
-        targetUri = Uri.parse(
-            '$cloudApiUrl?action=get${cloudApiKey.isNotEmpty ? '&key=${Uri.encodeComponent(cloudApiKey)}' : ''}');
-      } else if (isFb) {
-        targetUri = Uri.parse(
-            '$cloudApiUrl/tilepro_state.json${cloudApiKey.isNotEmpty ? '?auth=$cloudApiKey' : ''}');
-      } else {
-        targetUri = Uri.parse('$cloudApiUrl/state');
-      }
-
-      final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
-      final req = await client.getUrl(targetUri);
+      final sep = cloudUrl.contains('?') ? '&' : '?';
+      final uri = Uri.parse('${cloudUrl.trim()}${sep}action=get');
+      final req = await client.getUrl(uri);
       req.followRedirects = true;
-      if (!isGDrive && !isFb && cloudApiKey.isNotEmpty) {
-        req.headers.set('x-api-key', cloudApiKey);
-      }
       final res = await req.close();
-      if (res.statusCode < 200 || res.statusCode >= 300) {
-        client.close();
-        return false;
-      }
       final body = await res.transform(utf8.decoder).join();
-      client.close();
-
-      final statusLabel = isGDrive
-          ? 'Google Drive (15GB) • Live'
-          : (isFb ? 'Firebase Cloud • Live' : 'Cloud • Live');
-
-      if (body.trim() == 'null' || body.trim().isEmpty || body.trim() == '{}') {
+      final decoded = jsonDecode(body);
+      if (decoded is Map<String, dynamic> && decoded.isNotEmpty) {
+        _applyJsonState(decoded);
         cloudConnected = true;
-        cloudStatus = statusLabel;
+        await _saveLocalState();
         notifyListeners();
-        return false; // Cloud file is empty, caller should seed initial data
+        return true;
       }
-
-      final data = jsonDecode(body) as Map<String, dynamic>;
-      if (data.containsKey('error')) return false;
-
-      if (data['tiles'] is List && (data['tiles'] as List).isNotEmpty) {
-        tiles = (data['tiles'] as List)
-            .map((e) => TileItem.fromJson(Map<String, dynamic>.from(e)))
-            .toList();
-      }
-      if (data['staffMembers'] is List &&
-          (data['staffMembers'] as List).isNotEmpty) {
-        staffMembers = (data['staffMembers'] as List)
-            .map((e) => StaffMember.fromJson(Map<String, dynamic>.from(e)))
-            .toList();
-      }
-      if (data['savedQuotes'] is List) {
-        savedQuotes = (data['savedQuotes'] as List)
-            .map((e) => SavedQuote.fromJson(Map<String, dynamic>.from(e)))
-            .toList();
-      }
-      if (data['activityLogs'] is List) {
-        activityLogs = (data['activityLogs'] as List)
-            .map((e) => ActivityLog.fromJson(Map<String, dynamic>.from(e)))
-            .toList();
-      }
-      if (data['shopProfile'] is Map) {
-        shop = ShopProfile.fromJson(
-            Map<String, dynamic>.from(data['shopProfile']));
-      }
-
-      cloudConnected = true;
-      cloudStatus = statusLabel;
-      notifyListeners();
-      return true;
+      return false;
     } catch (_) {
+      return false;
+    } finally {
+      client.close();
+    }
+  }
+
+  void createFirm(ShopProfile profile, String url) {
+    shopProfile = profile;
+    if (url.trim().isNotEmpty) {
+      cloudUrl = url.trim();
+      _startPeriodicSync();
+    }
+    _saveLocalState();
+    pushToCloud();
+    notifyListeners();
+  }
+
+  void updateFirmSettings({
+    required String name,
+    required String gstin,
+    required String phone,
+    required String address,
+  }) {
+    if (shopProfile == null) return;
+    shopProfile!.name = name;
+    shopProfile!.gstin = gstin.toUpperCase();
+    shopProfile!.phone = phone;
+    shopProfile!.address = address;
+    logActivity(
+      'UPDATE_FIRM',
+      'Updated Firm/GSTIN settings: $name${gstin.isNotEmpty ? ' (GSTIN: ${gstin.toUpperCase()})' : ''}',
+    );
+  }
+
+  void updateOwnerPin(String newPin) {
+    if (shopProfile == null) return;
+    shopProfile!.ownerPin = newPin;
+    logActivity('OWNER_PIN_RESET', 'Owner PIN updated via OTP verification');
+  }
+
+  void setCloudUrl(String url) {
+    cloudUrl = url.trim();
+    _saveLocalState();
+    if (cloudUrl.isNotEmpty) {
+      pushToCloud();
+      _startPeriodicSync();
+    } else {
       cloudConnected = false;
-      cloudStatus = 'Cloud Sync Retrying...';
-      notifyListeners();
+      _syncTimer?.cancel();
+    }
+    notifyListeners();
+  }
+
+  bool login(String role, String pin) {
+    if (shopProfile == null) return false;
+    if (role == 'owner') {
+      if (pin == shopProfile!.ownerPin) {
+        currentUserName = 'Owner';
+        currentUserRole = 'owner';
+        currentTabIndex = 0;
+        logActivity('LOGIN', 'Owner logged in');
+        return true;
+      }
+      return false;
+    } else {
+      for (final s in staffList) {
+        if (s.pin == pin) {
+          currentUserName = s.name;
+          currentUserRole = 'staff';
+          currentTabIndex = 0;
+          logActivity('LOGIN', '${s.name} logged in');
+          return true;
+        }
+      }
       return false;
     }
   }
 
-  Future<void> pushToCloud() async {
-    if (cloudApiUrl.isEmpty) return;
-    try {
-      final isGDrive = _isGoogleDriveUrl(cloudApiUrl);
-      final isFb = _isFirebaseUrl(cloudApiUrl);
-      final Uri targetUri;
-      if (isGDrive) {
-        targetUri = Uri.parse(
-            '$cloudApiUrl${cloudApiKey.isNotEmpty ? '?key=${Uri.encodeComponent(cloudApiKey)}' : ''}');
-      } else if (isFb) {
-        targetUri = Uri.parse(
-            '$cloudApiUrl/tilepro_state.json${cloudApiKey.isNotEmpty ? '?auth=$cloudApiKey' : ''}');
-      } else {
-        targetUri = Uri.parse('$cloudApiUrl/state');
+  void logout() {
+    currentUserName = null;
+    currentUserRole = null;
+    notifyListeners();
+  }
+
+  void upsertTile(TileItem item) {
+    final idx = tiles.indexWhere((t) => t.id == item.id);
+    if (idx >= 0) {
+      final existing = tiles[idx];
+      final changes = <String>[];
+      if (existing.name != item.name) {
+        changes.add('Name: "${existing.name}" → "${item.name}"');
       }
-
-      final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
-      final req = isFb
-          ? await client.putUrl(targetUri)
-          : await client.postUrl(targetUri);
-
-      req.headers.set(
-          'Content-Type', isGDrive ? 'text/plain; charset=utf-8' : 'application/json');
-      if (!isGDrive && !isFb && cloudApiKey.isNotEmpty) {
-        req.headers.set('x-api-key', cloudApiKey);
+      if (existing.color != item.color) {
+        changes.add('Color: ${existing.color} → ${item.color}');
       }
-
-      final payload = jsonEncode({
-        'tiles': tiles.map((e) => e.toJson()).toList(),
-        'staffMembers': staffMembers.map((e) => e.toJson()).toList(),
-        'savedQuotes': savedQuotes.map((e) => e.toJson()).toList(),
-        'activityLogs': activityLogs.map((e) => e.toJson()).toList(),
-        'shopProfile': shop.toJson(),
-        'updatedAt': DateTime.now().millisecondsSinceEpoch,
-      });
-      req.write(payload);
-      final res = await req.close();
-      await res.drain<void>();
-      client.close();
-
-      // Google Apps Script returns 302 redirect after successfully executing doPost()
-      final ok = (res.statusCode >= 200 && res.statusCode < 300) ||
-          (isGDrive && res.statusCode == 302);
-      if (ok) {
-        cloudConnected = true;
-        cloudStatus = isGDrive
-            ? 'Google Drive (15GB) • Live'
-            : (isFb ? 'Firebase Cloud • Live' : 'Cloud • Live');
-        notifyListeners();
+      if (existing.pricePerSqft.toStringAsFixed(2) !=
+          item.pricePerSqft.toStringAsFixed(2)) {
+        changes.add(
+            'Sq.Ft Rate: ₹${existing.pricePerSqft.toStringAsFixed(2)} → ₹${item.pricePerSqft.toStringAsFixed(2)}');
       }
-    } catch (_) {
-      cloudConnected = false;
-      cloudStatus = 'Offline (Local Saved)';
-      notifyListeners();
+      if (existing.stockBoxes != item.stockBoxes) {
+        changes.add('Stock: ${existing.stockBoxes} → ${item.stockBoxes} bx');
+      }
+      if (existing.size != item.size) {
+        changes.add('Size: ${existing.size} → ${item.size}');
+      }
+      tiles[idx] = item;
+      logActivity('EDIT_TILE',
+          'Edited "${item.name}" [${item.color}]: ${changes.isEmpty ? 'Details updated' : changes.join(', ')}');
+    } else {
+      tiles.insert(0, item);
+      logActivity('ADD_TILE',
+          'Added "${item.name}" [${item.color}] (${item.size}, ${item.stockBoxes} bx @ ${formatINR(item.effectiveBoxPrice)}/bx)');
     }
   }
 
-  @override
-  void dispose() {
-    _pollTimer?.cancel();
-    super.dispose();
+  void adjustStock(String tileId, int delta) {
+    final idx = tiles.indexWhere((t) => t.id == tileId);
+    if (idx < 0) return;
+    final prev = tiles[idx].stockBoxes;
+    final next = max(0, prev + delta);
+    if (prev == next) return;
+    tiles[idx].stockBoxes = next;
+    logActivity(
+        'STOCK_ADJUST', 'Adjusted "${tiles[idx].name}" stock: $prev → $next bx');
+  }
+
+  void addTileToBill(TileItem tile, {int boxes = 1}) {
+    final existing = activeBillItems.where((b) => b.tileId == tile.id).toList();
+    if (existing.isNotEmpty) {
+      existing.first.boxes += boxes;
+    } else {
+      activeBillItems.add(BillLineItem(
+        tileId: tile.id,
+        name: tile.name,
+        size: tile.size,
+        sqftPerBox: tile.sqftPerBox,
+        boxes: boxes,
+        ratePerSqft: tile.pricePerSqft,
+      ));
+    }
+    currentTabIndex = 2;
+    notifyListeners();
+  }
+
+  void addCustomCalcToBill(String sizeLabel, double sqftPerBox, int boxes) {
+    activeBillItems.add(BillLineItem(
+      tileId: '',
+      name: 'Custom Tile ($sizeLabel)',
+      size: sizeLabel,
+      sqftPerBox: sqftPerBox,
+      boxes: boxes,
+      ratePerSqft: 50,
+    ));
+    currentTabIndex = 2;
+    notifyListeners();
+  }
+
+  SaleBill saveActiveBill({
+    required String customerName,
+    required String customerPhone,
+    required String customerAddress,
+    required String paymentMode,
+    required double discount,
+    required double transport,
+  }) {
+    double subtotal = 0;
+    int totalBoxes = 0;
+    for (final item in activeBillItems) {
+      subtotal += item.lineTotal;
+      totalBoxes += item.boxes;
+      if (item.tileId.isNotEmpty) {
+        final tIdx = tiles.indexWhere((t) => t.id == item.tileId);
+        if (tIdx >= 0) {
+          tiles[tIdx].stockBoxes = max(0, tiles[tIdx].stockBoxes - item.boxes);
+        }
+      }
+    }
+    final grandTotal = max(0.0, subtotal - discount + transport);
+    final bill = SaleBill(
+      id: 'INV-${quotes.length + 101}',
+      customerName:
+          customerName.trim().isEmpty ? 'Walk-in Customer' : customerName.trim(),
+      customerPhone: customerPhone.trim(),
+      customerAddress: customerAddress.trim(),
+      paymentMode: paymentMode,
+      items: activeBillItems
+          .map((e) => BillLineItem.fromJson(e.toJson()))
+          .toList(),
+      subtotal: subtotal,
+      discount: discount,
+      transport: transport,
+      grandTotal: grandTotal,
+      totalBoxes: totalBoxes,
+      createdBy: currentUserName ?? 'Staff',
+      date: _nowStamp(),
+    );
+    quotes.insert(0, bill);
+    activeBillItems.clear();
+    logActivity('NEW_SALE',
+        'Saved Bill ${bill.id} for ${bill.customerName} [${bill.paymentMode}] ($totalBoxes bx • ${formatINR(grandTotal)})');
+    return bill;
+  }
+
+  void addPurchase({
+    required String supplier,
+    required String invNo,
+    required TileItem tile,
+    required int boxes,
+    required double rateBox,
+  }) {
+    final entry = PurchaseEntry(
+      id: 'PUR-${DateTime.now().millisecondsSinceEpoch}',
+      supplier: supplier,
+      invNo: invNo.isEmpty ? 'N/A' : invNo,
+      tileId: tile.id,
+      tileName: tile.name,
+      boxes: boxes,
+      rateBox: rateBox,
+      totalAmount: boxes * rateBox,
+      addedBy: currentUserName ?? 'Staff',
+      date: _nowStamp(),
+    );
+    tile.stockBoxes += boxes;
+    purchases.insert(0, entry);
+    logActivity('PURCHASE_INWARD',
+        'Purchased $boxes bx of "${tile.name}" from $supplier (${formatINR(entry.totalAmount)})');
+  }
+
+  void addStaff(String name, String pin) {
+    staffList.add(StaffMember(
+      id: 'staff-${DateTime.now().millisecondsSinceEpoch}',
+      name: name,
+      pin: pin,
+    ));
+    logActivity('ADD_STAFF', 'Added staff login for $name');
+  }
+
+  void changeStaffPin(String staffId, String newPin) {
+    final idx = staffList.indexWhere((s) => s.id == staffId);
+    if (idx < 0) return;
+    staffList[idx].pin = newPin;
+    logActivity('CHANGE_PIN', 'Updated login PIN for ${staffList[idx].name}');
+  }
+
+  void removeStaff(String staffId) {
+    staffList.removeWhere((s) => s.id == staffId);
+    _saveLocalState();
+    pushToCloud();
+    notifyListeners();
+  }
+
+  bool restoreFromJsonString(String raw) {
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map<String, dynamic>) {
+        _applyJsonState(decoded);
+        _saveLocalState();
+        pushToCloud();
+        notifyListeners();
+        return true;
+      }
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  String buildBillPlainText(SaleBill bill) {
+    final sb = StringBuffer();
+    final firm = shopProfile;
+    sb.writeln('*${firm?.name ?? 'TilePro Showroom'}*');
+    if (firm != null && firm.address.trim().isNotEmpty) {
+      sb.writeln(firm.address.trim());
+    }
+    if (firm != null && firm.phone.trim().isNotEmpty) {
+      sb.writeln('Ph: ${firm.phone.trim()}');
+    }
+    if (firm != null && firm.gstin.trim().isNotEmpty) {
+      sb.writeln('GSTIN: ${firm.gstin.trim()}');
+    }
+    sb.writeln('--------------------------------');
+    sb.writeln('BILL OF SUPPLY (${bill.id})');
+    sb.writeln('Date: ${bill.date}');
+    sb.writeln('Payment Mode: ${bill.paymentMode}');
+    sb.writeln(
+        'Customer: ${bill.customerName}${bill.customerPhone.isNotEmpty ? ' (${bill.customerPhone})' : ''}');
+    if (bill.customerAddress.isNotEmpty) {
+      sb.writeln('Address: ${bill.customerAddress}');
+    }
+    sb.writeln('--------------------------------');
+    for (int i = 0; i < bill.items.length; i++) {
+      final it = bill.items[i];
+      sb.writeln(
+          '${i + 1}. ${it.name} (${it.size}) - ${it.boxes} bx x ${it.sqftPerBox} sqft @ ₹${it.ratePerSqft.toStringAsFixed(0)} = ${formatINR(it.lineTotal)}');
+    }
+    sb.writeln('--------------------------------');
+    sb.writeln('Total Boxes: ${bill.totalBoxes}');
+    sb.writeln('Subtotal: ${formatINR(bill.subtotal)}');
+    if (bill.discount > 0) sb.writeln('Discount: -${formatINR(bill.discount)}');
+    if (bill.transport > 0) {
+      sb.writeln('Transport / Unloading: +${formatINR(bill.transport)}');
+    }
+    sb.writeln('GRAND TOTAL: ${formatINR(bill.grandTotal)}');
+    return sb.toString();
   }
 }
 
-// ============================================================================
-// 4. ROOT WIDGET & NAVIGATION SHELL
-// ============================================================================
+/// ============================================================================
+/// ROOT APP WIDGET
+/// ============================================================================
 
 class TileProApp extends StatefulWidget {
   const TileProApp({super.key});
@@ -833,240 +960,218 @@ class TileProApp extends StatefulWidget {
 }
 
 class _TileProAppState extends State<TileProApp> {
-  final TileProStore store = TileProStore();
-
-  @override
-  void dispose() {
-    store.dispose();
-    super.dispose();
-  }
+  final ShowroomStore store = ShowroomStore();
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: store,
-      builder: (context, _) {
-        return MaterialApp(
-          title: 'TilePro India',
-          debugShowCheckedModeBanner: false,
-          themeMode: store.isDark ? ThemeMode.dark : ThemeMode.light,
-          theme: ThemeData(
-            useMaterial3: true,
-            colorScheme: ColorScheme.fromSeed(
-              seedColor: const Color(0xFFD97706),
-              brightness: Brightness.light,
-            ),
-            scaffoldBackgroundColor: const Color(0xFFF8FAFC),
-          ),
-          darkTheme: ThemeData(
-            useMaterial3: true,
-            colorScheme: ColorScheme.fromSeed(
-              seedColor: const Color(0xFFD97706),
-              brightness: Brightness.dark,
-            ),
-            scaffoldBackgroundColor: const Color(0xFF020617),
-          ),
-          home: store.activeUser == null
-              ? LoginScreen(store: store)
-              : MainShellScreen(store: store),
-        );
-      },
+    return MaterialApp(
+      title: 'TilePro India',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFFD97706),
+          brightness: Brightness.light,
+        ),
+        scaffoldBackgroundColor: const Color(0xFFF8FAFC),
+      ),
+      darkTheme: ThemeData(
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFFD97706),
+          brightness: Brightness.dark,
+        ),
+      ),
+      home: AnimatedBuilder(
+        animation: store,
+        builder: (context, _) {
+          if (store.shopProfile == null || store.shopProfile!.name.isEmpty) {
+            return FirmSetupScreen(store: store);
+          }
+          if (store.currentUserRole == null) {
+            return PinLoginScreen(store: store);
+          }
+          return MainShowroomShell(store: store);
+        },
+      ),
     );
   }
 }
 
-// ============================================================================
-// 5. STAFF & OWNER PIN LOGIN SCREEN
-// ============================================================================
+/// ============================================================================
+/// 1. FIRST-TIME FIRM SETUP SCREEN
+/// ============================================================================
 
-class LoginScreen extends StatefulWidget {
-  final TileProStore store;
-  const LoginScreen({super.key, required this.store});
+class FirmSetupScreen extends StatefulWidget {
+  final ShowroomStore store;
+  const FirmSetupScreen({super.key, required this.store});
 
   @override
-  State<LoginScreen> createState() => _LoginScreenState();
+  State<FirmSetupScreen> createState() => _FirmSetupScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
-  bool isOwnerRole = false;
-  String? selectedStaffId;
-  final TextEditingController pinCtrl = TextEditingController();
-  String? errorMsg;
+class _FirmSetupScreenState extends State<FirmSetupScreen> {
+  final nameCtrl = TextEditingController();
+  final gstinCtrl = TextEditingController();
+  final phoneCtrl = TextEditingController();
+  final addressCtrl = TextEditingController();
+  final pinCtrl = TextEditingController();
+  final confirmPinCtrl = TextEditingController();
+  final cloudCtrl = TextEditingController(text: kDefaultCloudUrl);
+  bool syncing = false;
 
-  @override
-  void initState() {
-    super.initState();
-    if (widget.store.staffMembers.isNotEmpty) {
-      selectedStaffId = widget.store.staffMembers.first.id;
-    }
-  }
-
-  void _attemptLogin() {
-    final pin = pinCtrl.text.trim();
-    if (isOwnerRole) {
-      if (pin == widget.store.shop.ownerPin) {
-        widget.store.login(StaffMember(
-          id: 'owner-admin',
-          name: 'Owner (Admin)',
-          pin: pin,
-          role: 'owner',
-        ));
-      } else {
-        setState(() => errorMsg = 'Invalid Owner PIN (Default: 0000)');
-      }
-      return;
-    }
-
-    final match = widget.store.staffMembers
-        .where((s) => s.id == selectedStaffId && s.pin == pin)
-        .toList();
-    if (match.isNotEmpty) {
-      widget.store.login(match.first);
-    } else {
-      setState(() => errorMsg = 'Incorrect 4-digit Staff PIN');
-    }
+  void _toast(String msg) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
   }
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     return Scaffold(
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(20),
             child: Card(
-              elevation: 4,
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(28)),
+                  borderRadius: BorderRadius.circular(24)),
               child: Padding(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(20),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Container(
-                      width: 60,
-                      height: 60,
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFFF59E0B), Color(0xFFEA580C)],
-                        ),
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                      child: const Icon(Icons.grid_view_rounded,
-                          color: Colors.white, size: 32),
-                    ),
-                    const SizedBox(height: 14),
-                    const Text(
-                      'TilePro India',
-                      style:
-                          TextStyle(fontSize: 22, fontWeight: FontWeight.w900),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Native Android Showroom App',
-                      style: TextStyle(fontSize: 12, color: cs.outline),
-                    ),
-                    const SizedBox(height: 20),
-                    SegmentedButton<bool>(
-                      segments: const [
-                        ButtonSegment(
-                            value: false,
-                            label: Text('Staff Counter'),
-                            icon: Icon(Icons.person)),
-                        ButtonSegment(
-                            value: true,
-                            label: Text('Owner / Admin'),
-                            icon: Icon(Icons.shield)),
-                      ],
-                      selected: {isOwnerRole},
-                      onSelectionChanged: (v) {
-                        setState(() {
-                          isOwnerRole = v.first;
-                          errorMsg = null;
-                          pinCtrl.clear();
-                        });
-                      },
-                    ),
-                    const SizedBox(height: 18),
-                    if (!isOwnerRole) ...[
-                      DropdownButtonFormField<String>(
-                        value: selectedStaffId,
-                        decoration: InputDecoration(
-                          labelText: 'Select Staff Member',
-                          border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(16)),
-                        ),
-                        items: widget.store.staffMembers
-                            .map((s) => DropdownMenuItem(
-                                value: s.id, child: Text(s.name)))
-                            .toList(),
-                        onChanged: (v) => setState(() => selectedStaffId = v),
-                      ),
-                      const SizedBox(height: 14),
-                    ] else ...[
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: cs.primaryContainer.withAlpha(110),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: const Text(
-                          'Owner Mode: Live sales, staff activity log, PIN management & Free Cloud sync.',
-                          style: TextStyle(fontSize: 12),
-                        ),
-                      ),
-                      const SizedBox(height: 14),
-                    ],
-                    TextField(
-                      controller: pinCtrl,
-                      obscureText: true,
-                      maxLength: 4,
-                      keyboardType: TextInputType.number,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 24,
-                        letterSpacing: 12,
-                        fontWeight: FontWeight.bold,
-                      ),
-                      decoration: InputDecoration(
-                        labelText: isOwnerRole
-                            ? 'Owner PIN (Demo: 0000)'
-                            : '4-Digit Staff PIN (Demo: 1111)',
-                        counterText: '',
-                        border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(16)),
-                      ),
-                      onSubmitted: (_) => _attemptLogin(),
-                    ),
-                    if (errorMsg != null) ...[
-                      const SizedBox(height: 8),
-                      Text(errorMsg!,
-                          style: const TextStyle(
-                              color: Colors.red,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 12)),
-                    ],
-                    const SizedBox(height: 18),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.icon(
-                        style: FilledButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 15),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16)),
-                        ),
-                        onPressed: _attemptLogin,
-                        icon: const Icon(Icons.lock_open),
-                        label: const Text('Unlock Showroom App',
-                            style: TextStyle(fontWeight: FontWeight.bold)),
-                      ),
+                    const CircleAvatar(
+                      radius: 28,
+                      backgroundColor: Color(0xFFD97706),
+                      child: Icon(Icons.store, color: Colors.white, size: 30),
                     ),
                     const SizedBox(height: 12),
-                    Text(
-                      'Staff: 1111 / 2222  •  Owner: 0000',
-                      style: TextStyle(fontSize: 11, color: cs.outline),
+                    const Text('Create Your Tiles Firm',
+                        style: TextStyle(
+                            fontSize: 20, fontWeight: FontWeight.w900)),
+                    const SizedBox(height: 4),
+                    const Text('One-time showroom setup',
+                        style: TextStyle(fontSize: 12, color: Colors.grey)),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: nameCtrl,
+                      decoration: const InputDecoration(
+                          labelText: 'Firm / Showroom Name *',
+                          border: OutlineInputBorder()),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: gstinCtrl,
+                      textCapitalization: TextCapitalization.characters,
+                      decoration: const InputDecoration(
+                          labelText: 'GSTIN (Optional - printed on bill)',
+                          border: OutlineInputBorder()),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: phoneCtrl,
+                      keyboardType: TextInputType.phone,
+                      decoration: const InputDecoration(
+                          labelText: 'Mobile / WhatsApp',
+                          border: OutlineInputBorder()),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: addressCtrl,
+                      decoration: const InputDecoration(
+                          labelText: 'Showroom Address',
+                          border: OutlineInputBorder()),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: pinCtrl,
+                            obscureText: true,
+                            maxLength: 4,
+                            keyboardType: TextInputType.number,
+                            decoration: const InputDecoration(
+                                labelText: 'Owner 4-Digit PIN *',
+                                counterText: '',
+                                border: OutlineInputBorder()),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: TextField(
+                            controller: confirmPinCtrl,
+                            obscureText: true,
+                            maxLength: 4,
+                            keyboardType: TextInputType.number,
+                            decoration: const InputDecoration(
+                                labelText: 'Confirm PIN *',
+                                counterText: '',
+                                border: OutlineInputBorder()),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: cloudCtrl,
+                      decoration: const InputDecoration(
+                          labelText: 'Google Drive Cloud URL (Optional)',
+                          border: OutlineInputBorder()),
+                    ),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        onPressed: () {
+                          final name = nameCtrl.text.trim();
+                          final pin = pinCtrl.text.trim();
+                          if (name.isEmpty) {
+                            return _toast('Enter Firm / Showroom Name');
+                          }
+                          if (pin.length != 4 || int.tryParse(pin) == null) {
+                            return _toast('Enter a valid 4-digit Owner PIN');
+                          }
+                          if (pin != confirmPinCtrl.text.trim()) {
+                            return _toast('Owner PINs do not match');
+                          }
+                          widget.store.createFirm(
+                            ShopProfile(
+                              name: name,
+                              gstin: gstinCtrl.text.trim().toUpperCase(),
+                              phone: phoneCtrl.text.trim(),
+                              address: addressCtrl.text.trim(),
+                              ownerPin: pin,
+                            ),
+                            cloudCtrl.text.trim(),
+                          );
+                        },
+                        child: const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 14),
+                          child: Text('Create Firm & Continue',
+                              style: TextStyle(fontWeight: FontWeight.w800)),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextButton(
+                      onPressed: syncing
+                          ? null
+                          : () async {
+                              if (cloudCtrl.text.trim().isEmpty) {
+                                return _toast(
+                                    'Paste your Google Drive URL above first');
+                              }
+                              setState(() => syncing = true);
+                              widget.store.cloudUrl = cloudCtrl.text.trim();
+                              final ok = await widget.store.pullFromCloud();
+                              setState(() => syncing = false);
+                              if (!ok || widget.store.shopProfile == null) {
+                                _toast('No firm found at that Cloud URL');
+                              }
+                            },
+                      child: Text(syncing
+                          ? 'Syncing from Cloud...'
+                          : 'Already created on another phone? Sync Firm'),
                     ),
                   ],
                 ),
@@ -1079,104 +1184,205 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 }
 
-// ============================================================================
-// 6. MAIN SHELL WITH BOTTOM NAVIGATION
-// ============================================================================
+/// ============================================================================
+/// 2. HIDDEN PIN LOGIN SCREEN
+/// ============================================================================
 
-class MainShellScreen extends StatelessWidget {
-  final TileProStore store;
-  const MainShellScreen({super.key, required this.store});
+class PinLoginScreen extends StatefulWidget {
+  final ShowroomStore store;
+  const PinLoginScreen({super.key, required this.store});
+
+  @override
+  State<PinLoginScreen> createState() => _PinLoginScreenState();
+}
+
+class _PinLoginScreenState extends State<PinLoginScreen> {
+  String role = 'staff';
+  final pinCtrl = TextEditingController();
+
+  void _attemptLogin() {
+    final ok = widget.store.login(role, pinCtrl.text.trim());
+    if (!ok) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+            content: Text(
+                role == 'owner' ? 'Invalid Owner PIN' : 'Invalid Staff PIN')),
+      );
+    }
+    pinCtrl.clear();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final pages = [
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Card(
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(24)),
+              child: Padding(
+                padding: const EdgeInsets.all(22),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const CircleAvatar(
+                      radius: 28,
+                      backgroundColor: Color(0xFFD97706),
+                      child:
+                          Icon(Icons.lock_outline, color: Colors.white, size: 28),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      widget.store.shopProfile?.name ?? 'TilePro Showroom',
+                      style: const TextStyle(
+                          fontSize: 19, fontWeight: FontWeight.w900),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 4),
+                    const Text('Enter your private 4-digit PIN',
+                        style: TextStyle(fontSize: 12, color: Colors.grey)),
+                    const SizedBox(height: 16),
+                    SegmentedButton<String>(
+                      segments: const [
+                        ButtonSegment(value: 'staff', label: Text('Staff')),
+                        ButtonSegment(value: 'owner', label: Text('Owner')),
+                      ],
+                      selected: {role},
+                      onSelectionChanged: (s) => setState(() => role = s.first),
+                    ),
+                    const SizedBox(height: 16),
+                    TextField(
+                      controller: pinCtrl,
+                      obscureText: true,
+                      maxLength: 4,
+                      keyboardType: TextInputType.number,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 12),
+                      onSubmitted: (_) => _attemptLogin(),
+                      decoration: const InputDecoration(
+                        hintText: '••••',
+                        counterText: '',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        onPressed: _attemptLogin,
+                        child: const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 14),
+                          child: Text('Unlock Showroom App',
+                              style: TextStyle(fontWeight: FontWeight.w800)),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// ============================================================================
+/// 3. MAIN SHOWROOM SHELL WITH BOTTOM NAVIGATION
+/// ============================================================================
+
+class MainShowroomShell extends StatelessWidget {
+  final ShowroomStore store;
+  const MainShowroomShell({super.key, required this.store});
+
+  @override
+  Widget build(BuildContext context) {
+    final isOwner = store.currentUserRole == 'owner';
+    final pages = <Widget>[
       CatalogTab(store: store),
       CalculatorTab(store: store),
       BillingTab(store: store),
-      SavedQuotesTab(store: store),
-      OwnerMonitorTab(store: store),
+      BooksTab(store: store),
+      if (isOwner) OwnerTab(store: store),
     ];
+
+    final safeIndex = store.currentTabIndex.clamp(0, pages.length - 1);
 
     return Scaffold(
       appBar: AppBar(
-        titleSpacing: 12,
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('TilePro India',
-                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 17)),
-            Row(
-              children: [
-                Container(
-                  width: 8,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: store.cloudConnected ? Colors.green : Colors.amber,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Text(store.cloudStatus, style: const TextStyle(fontSize: 11)),
-              ],
+            Text(
+              store.shopProfile?.name ?? 'TilePro India',
+              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+            ),
+            Text(
+              '${store.currentUserName} (${store.currentUserRole?.toUpperCase()}) • ${store.cloudConnected ? 'Cloud Sync ON' : 'Local'}',
+              style: const TextStyle(fontSize: 11, color: Colors.grey),
             ),
           ],
         ),
         actions: [
-          TextButton.icon(
-            onPressed: store.logout,
-            icon: const Icon(Icons.switch_account, size: 18),
-            label: Text(
-              store.activeUser?.name.split(' ').first ?? 'User',
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-            ),
+          IconButton(
+            tooltip: 'Sync Cloud',
+            icon: const Icon(Icons.sync),
+            onPressed: () async {
+              final ok = await store.pullFromCloud();
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                      content: Text(ok
+                          ? 'Synced with Google Drive!'
+                          : 'Set Cloud URL in Owner tab to sync')),
+                );
+              }
+            },
           ),
           IconButton(
-            onPressed: store.toggleTheme,
-            icon: Icon(store.isDark ? Icons.light_mode : Icons.dark_mode),
+            tooltip: 'Lock / Logout',
+            icon: const Icon(Icons.logout, color: Colors.redAccent),
+            onPressed: store.logout,
           ),
         ],
       ),
-      body: IndexedStack(index: store.activeTabIndex, children: pages),
+      body: pages[safeIndex],
       bottomNavigationBar: NavigationBar(
-        selectedIndex: store.activeTabIndex,
-        onDestinationSelected: store.setTab,
+        selectedIndex: safeIndex,
+        onDestinationSelected: (idx) {
+          store.currentTabIndex = idx;
+          store.notifyListeners();
+        },
         destinations: [
           const NavigationDestination(
-              icon: Icon(Icons.grid_view_outlined),
-              selectedIcon: Icon(Icons.grid_view_rounded),
-              label: 'Catalog'),
+              icon: Icon(Icons.grid_view_rounded), label: 'Catalog'),
           const NavigationDestination(
-              icon: Icon(Icons.calculate_outlined),
-              selectedIcon: Icon(Icons.calculate),
-              label: 'Calculator'),
-          NavigationDestination(
-              icon: Badge(
-                isLabelVisible: store.currentBill.isNotEmpty,
-                label: Text('${store.currentBill.length}'),
-                child: const Icon(Icons.receipt_long_outlined),
-              ),
-              selectedIcon: const Icon(Icons.receipt_long),
-              label: 'Billing'),
+              icon: Icon(Icons.calculate_rounded), label: 'Calc'),
           const NavigationDestination(
-              icon: Icon(Icons.folder_outlined),
-              selectedIcon: Icon(Icons.folder),
-              label: 'Quotes'),
-          NavigationDestination(
-              icon: const Icon(Icons.analytics_outlined),
-              selectedIcon: const Icon(Icons.analytics),
-              label: store.isOwner ? 'Owner Live' : 'Activity'),
+              icon: Icon(Icons.receipt_long_rounded), label: 'Bill'),
+          const NavigationDestination(
+              icon: Icon(Icons.menu_book_rounded), label: 'Books'),
+          if (isOwner)
+            const NavigationDestination(
+                icon: Icon(Icons.admin_panel_settings_rounded), label: 'Owner'),
         ],
       ),
     );
   }
 }
 
-// ============================================================================
-// 7. TAB 1: TILE CATALOG & INVENTORY (PER BOX OR PER SQ.FT PRICING)
-// ============================================================================
+/// ============================================================================
+/// TAB 1: TILE CATALOG (NO +/- STOCK BUTTONS, WITH COLOUR WHEEL PICKER)
+/// ============================================================================
 
 class CatalogTab extends StatefulWidget {
-  final TileProStore store;
+  final ShowroomStore store;
   const CatalogTab({super.key, required this.store});
 
   @override
@@ -1184,69 +1390,78 @@ class CatalogTab extends StatefulWidget {
 }
 
 class _CatalogTabState extends State<CatalogTab> {
-  String searchQuery = '';
-  String selectedCat = 'All';
-  static const categories = [
+  String selectedCategory = 'All';
+  String search = '';
+
+  static const List<String> categories = [
     'All',
     'Vitrified',
     'Floor',
     'Wall',
     'Bathroom',
+    'Kitchen',
     'Outdoor',
-    'Parking'
+    'Parking',
   ];
 
-  void _openAddEditTileSheet({TileItem? existing}) {
+  static const Map<String, String> colorPresets = {
+    'White': '#FFFFFF',
+    'Ivory / Cream': '#F5F0DC',
+    'Beige': '#D8C3A5',
+    'Light Grey': '#94A3B8',
+    'Charcoal / Black': '#1E293B',
+    'Wood Brown': '#8B5A2B',
+    'Gold Vein': '#F59E0B',
+    'Blue': '#0EA5E9',
+    'Terracotta': '#C2410C',
+  };
+
+  void _openTileForm({TileItem? existing}) {
     final nameCtrl = TextEditingController(text: existing?.name ?? '');
-    final codeCtrl = TextEditingController(text: existing?.code ?? '');
-    final brandCtrl = TextEditingController(text: existing?.brand ?? '');
+    final colorCtrl =
+        TextEditingController(text: existing?.color ?? 'Ivory / Cream');
+    final sizeCtrl = TextEditingController(text: existing?.size ?? '2x4 ft');
     final sqftCtrl =
         TextEditingController(text: (existing?.sqftPerBox ?? 16).toString());
-    final pcsCtrl =
-        TextEditingController(text: (existing?.pcsPerBox ?? 4).toString());
+    final tilesBoxCtrl =
+        TextEditingController(text: (existing?.tilesPerBox ?? 2).toString());
     final stockCtrl =
         TextEditingController(text: (existing?.stockBoxes ?? 50).toString());
-
     String category = existing?.category ?? 'Vitrified';
     String finish = existing?.finish ?? 'Glossy';
-    String size = existing?.size ?? '2x2 ft';
     String priceMode = existing?.priceMode ?? 'sqft';
+    Color selectedColor = parseHexColor(existing?.colorHex);
+    double hue = HSVColor.fromColor(selectedColor).hue;
+    double sat = HSVColor.fromColor(selectedColor).saturation;
+    double val = HSVColor.fromColor(selectedColor).value;
 
-    final priceCtrl = TextEditingController(
-      text: existing == null
-          ? '58'
-          : (priceMode == 'box'
-              ? existing.pricePerBox.toStringAsFixed(0)
-              : existing.pricePerSqft.toString()),
+    final rateCtrl = TextEditingController(
+      text: existing != null
+          ? (priceMode == 'box'
+              ? existing.effectiveBoxPrice.toStringAsFixed(0)
+              : existing.pricePerSqft.toStringAsFixed(2))
+          : '55',
     );
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      useSafeArea: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (ctx) {
-        return StatefulBuilder(builder: (ctx, setSheetState) {
-          final sqftVal = double.tryParse(sqftCtrl.text) ?? 16.0;
-          final enteredPrice = double.tryParse(priceCtrl.text) ?? 0.0;
-          final equivLabel = priceMode == 'sqft'
-              ? 'Equivalent: ${formatINR(enteredPrice * sqftVal)} / box'
-              : 'Equivalent: ₹${(enteredPrice / (sqftVal > 0 ? sqftVal : 16)).toStringAsFixed(2)} / sq.ft';
-
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) {
           return Padding(
-            padding: EdgeInsets.fromLTRB(
-                16, 16, 16, MediaQuery.of(ctx).viewInsets.bottom + 20),
+            padding: EdgeInsets.only(
+              left: 16,
+              right: 16,
+              top: 16,
+              bottom: MediaQuery.of(ctx).viewInsets.bottom + 20,
+            ),
             child: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    existing == null
-                        ? 'Add New Tile to Inventory'
-                        : 'Edit Tile Details',
+                    existing == null ? 'Add New Tile' : 'Edit Tile Design',
                     style: const TextStyle(
                         fontSize: 18, fontWeight: FontWeight.w900),
                   ),
@@ -1254,30 +1469,8 @@ class _CatalogTabState extends State<CatalogTab> {
                   TextField(
                     controller: nameCtrl,
                     decoration: const InputDecoration(
-                        labelText: 'Tile Name / Design *',
+                        labelText: 'Tile Design Name *',
                         border: OutlineInputBorder()),
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: codeCtrl,
-                          decoration: const InputDecoration(
-                              labelText: 'SKU / Code',
-                              border: OutlineInputBorder()),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: TextField(
-                          controller: brandCtrl,
-                          decoration: const InputDecoration(
-                              labelText: 'Brand',
-                              border: OutlineInputBorder()),
-                        ),
-                      ),
-                    ],
                   ),
                   const SizedBox(height: 10),
                   Row(
@@ -1304,7 +1497,13 @@ class _CatalogTabState extends State<CatalogTab> {
                           decoration: const InputDecoration(
                               labelText: 'Finish',
                               border: OutlineInputBorder()),
-                          items: const ['Glossy', 'Matte', 'Satin', 'Rustic']
+                          items: const [
+                            'Glossy',
+                            'Matte',
+                            'Satin',
+                            'Rustic',
+                            'Sugar'
+                          ]
                               .map((f) =>
                                   DropdownMenuItem(value: f, child: Text(f)))
                               .toList(),
@@ -1314,169 +1513,238 @@ class _CatalogTabState extends State<CatalogTab> {
                       ),
                     ],
                   ),
+                  const SizedBox(height: 12),
+                  const Text('Tile Color / Colour Wheel',
+                      style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.grey)),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: colorPresets.entries.map((entry) {
+                      final presetColor = parseHexColor(entry.value);
+                      return ChoiceChip(
+                        avatar: CircleAvatar(
+                          backgroundColor: presetColor,
+                          radius: 8,
+                        ),
+                        label: Text(entry.key,
+                            style: const TextStyle(fontSize: 11)),
+                        selected: colorCtrl.text.trim().toLowerCase() ==
+                            entry.key.toLowerCase(),
+                        onSelected: (_) {
+                          final hsv = HSVColor.fromColor(presetColor);
+                          setSheetState(() {
+                            colorCtrl.text = entry.key;
+                            selectedColor = presetColor;
+                            hue = hsv.hue;
+                            sat = hsv.saturation;
+                            val = hsv.value;
+                          });
+                        },
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      border: Border.all(color: Colors.grey.shade300),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Column(
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                color: selectedColor,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: Colors.black26),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                'Colour Wheel Shade: ${colorToHex(selectedColor)}',
+                                style: const TextStyle(
+                                    fontSize: 12, fontWeight: FontWeight.bold),
+                              ),
+                            ),
+                          ],
+                        ),
+                        Slider(
+                          value: hue,
+                          min: 0,
+                          max: 360,
+                          label: 'Hue',
+                          onChanged: (v) {
+                            setSheetState(() {
+                              hue = v;
+                              selectedColor =
+                                  HSVColor.fromAHSV(1, hue, sat < 0.15 ? 0.55 : sat, val < 0.3 ? 0.85 : val)
+                                      .toColor();
+                              sat = sat < 0.15 ? 0.55 : sat;
+                              val = val < 0.3 ? 0.85 : val;
+                              if (colorCtrl.text.trim().isEmpty ||
+                                  colorCtrl.text.startsWith('Custom (')) {
+                                colorCtrl.text =
+                                    'Custom (${colorToHex(selectedColor)})';
+                              }
+                            });
+                          },
+                        ),
+                        Slider(
+                          value: val,
+                          min: 0.1,
+                          max: 1.0,
+                          label: 'Brightness',
+                          onChanged: (v) {
+                            setSheetState(() {
+                              val = v;
+                              selectedColor =
+                                  HSVColor.fromAHSV(1, hue, sat, val).toColor();
+                            });
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: colorCtrl,
+                    decoration: const InputDecoration(
+                        labelText: 'Color / Shade Name',
+                        border: OutlineInputBorder()),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: sizeCtrl,
+                          decoration: const InputDecoration(
+                              labelText: 'Tile Size',
+                              border: OutlineInputBorder()),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextField(
+                          controller: sqftCtrl,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(
+                              labelText: 'Sq.Ft / Box',
+                              border: OutlineInputBorder()),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextField(
+                          controller: tilesBoxCtrl,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(
+                              labelText: 'Pcs / Box',
+                              border: OutlineInputBorder()),
+                        ),
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: 10),
                   Row(
                     children: [
                       Expanded(
                         child: DropdownButtonFormField<String>(
-                          value: size,
+                          value: priceMode,
                           decoration: const InputDecoration(
-                              labelText: 'Tile Size',
+                              labelText: 'Pricing Basis',
                               border: OutlineInputBorder()),
                           items: const [
-                            '2x2 ft',
-                            '2x4 ft',
-                            '4x2 ft',
-                            '1x1.5 ft',
-                            '1x1 ft',
-                            '1.3x1.3 ft'
-                          ]
-                              .map((s) =>
-                                  DropdownMenuItem(value: s, child: Text(s)))
-                              .toList(),
-                          onChanged: (v) {
-                            setSheetState(() {
-                              size = v ?? '2x2 ft';
-                              const map = {
-                                '2x2 ft': [16.0, 4],
-                                '2x4 ft': [16.0, 2],
-                                '4x2 ft': [16.0, 2],
-                                '1x1.5 ft': [9.0, 6],
-                                '1x1 ft': [9.0, 9],
-                                '1.3x1.3 ft': [8.8, 5],
-                              };
-                              final preset = map[size];
-                              if (preset != null) {
-                                sqftCtrl.text = preset[0].toString();
-                                pcsCtrl.text = preset[1].toString();
-                              }
-                            });
-                          },
+                            DropdownMenuItem(
+                                value: 'sqft', child: Text('Per Sq.Ft (₹)')),
+                            DropdownMenuItem(
+                                value: 'box', child: Text('Per Box (₹)')),
+                          ],
+                          onChanged: (v) =>
+                              setSheetState(() => priceMode = v ?? 'sqft'),
                         ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: TextField(
-                          controller: sqftCtrl,
-                          keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true),
-                          decoration: const InputDecoration(
-                              labelText: 'Sq.Ft / Box',
-                              border: OutlineInputBorder()),
-                          onChanged: (_) => setSheetState(() {}),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: pcsCtrl,
+                          controller: rateCtrl,
                           keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
-                              labelText: 'Tiles / Box',
-                              border: OutlineInputBorder()),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: TextField(
-                          controller: stockCtrl,
-                          keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
-                              labelText: 'Stock (Boxes)',
-                              border: OutlineInputBorder()),
+                          decoration: InputDecoration(
+                              labelText: priceMode == 'box'
+                                  ? 'Rate / Box (₹)'
+                                  : 'Rate / Sq.Ft (₹)',
+                              border: const OutlineInputBorder()),
                         ),
                       ),
                     ],
-                  ),
-                  const SizedBox(height: 14),
-                  const Text('Pricing Entry Mode',
-                      style:
-                          TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                  const SizedBox(height: 6),
-                  SegmentedButton<String>(
-                    segments: const [
-                      ButtonSegment(value: 'sqft', label: Text('Per Sq.Ft (₹)')),
-                      ButtonSegment(value: 'box', label: Text('Per Box (₹)')),
-                    ],
-                    selected: {priceMode},
-                    onSelectionChanged: (v) {
-                      final nextMode = v.first;
-                      final cur = double.tryParse(priceCtrl.text) ?? 0;
-                      final s = double.tryParse(sqftCtrl.text) ?? 16;
-                      setSheetState(() {
-                        priceMode = nextMode;
-                        if (cur > 0 && s > 0) {
-                          priceCtrl.text = nextMode == 'box'
-                              ? (cur * s).round().toString()
-                              : (cur / s).toStringAsFixed(2);
-                        }
-                      });
-                    },
                   ),
                   const SizedBox(height: 10),
                   TextField(
-                    controller: priceCtrl,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
-                    decoration: InputDecoration(
-                      labelText: priceMode == 'sqft'
-                          ? 'Rate per Sq.Ft (₹)'
-                          : 'Price per Box (₹)',
-                      helperText: equivLabel,
-                      border: const OutlineInputBorder(),
-                    ),
-                    onChanged: (_) => setSheetState(() {}),
+                    controller: stockCtrl,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                        labelText: 'Opening Stock (Boxes)',
+                        border: OutlineInputBorder()),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 14),
                   SizedBox(
                     width: double.infinity,
                     child: FilledButton(
-                      style: FilledButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 14)),
                       onPressed: () {
                         if (nameCtrl.text.trim().isEmpty) return;
-                        final sBox =
-                            (double.tryParse(sqftCtrl.text) ?? 16).clamp(0.1, 1000.0);
-                        final pVal = double.tryParse(priceCtrl.text) ?? 0.0;
+                        final sqft =
+                            (double.tryParse(sqftCtrl.text) ?? 16).clamp(0.1, 10000.0);
+                        final rate =
+                            (double.tryParse(rateCtrl.text) ?? 0).clamp(0.0, 1000000.0);
                         final pSqft =
-                            priceMode == 'sqft' ? pVal : (pVal / sBox);
+                            priceMode == 'box' ? (rate / sqft) : rate;
                         final pBox =
-                            priceMode == 'box' ? pVal : (pVal * sBox);
+                            priceMode == 'box' ? rate : (rate * sqft);
 
-                        final item = TileItem(
+                        widget.store.upsertTile(TileItem(
                           id: existing?.id ??
                               'tile-${DateTime.now().millisecondsSinceEpoch}',
                           name: nameCtrl.text.trim(),
-                          code: codeCtrl.text.trim(),
-                          brand: brandCtrl.text.trim(),
                           category: category,
+                          size: sizeCtrl.text.trim().isEmpty
+                              ? '2x2 ft'
+                              : sizeCtrl.text.trim(),
                           finish: finish,
-                          size: size,
-                          sqftPerBox: sBox,
-                          pcsPerBox: int.tryParse(pcsCtrl.text) ?? 4,
+                          color: colorCtrl.text.trim().isEmpty
+                              ? 'Standard'
+                              : colorCtrl.text.trim(),
+                          colorHex: colorToHex(selectedColor),
+                          sqftPerBox: sqft,
+                          tilesPerBox: int.tryParse(tilesBoxCtrl.text) ?? 2,
                           priceMode: priceMode,
-                          pricePerSqft: double.parse(pSqft.toStringAsFixed(2)),
-                          pricePerBox: double.parse(pBox.toStringAsFixed(2)),
+                          pricePerSqft: pSqft,
+                          pricePerBox: pBox,
                           stockBoxes: int.tryParse(stockCtrl.text) ?? 0,
-                          colorValue: existing?.colorValue ?? 0xFFE2E8F0,
-                        );
-                        widget.store.saveTile(item, existing != null);
+                        ));
                         Navigator.pop(ctx);
                       },
-                      child: const Text('Save Tile & Sync',
-                          style: TextStyle(fontWeight: FontWeight.bold)),
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 14),
+                        child: Text('Save Tile',
+                            style: TextStyle(fontWeight: FontWeight.w800)),
+                      ),
                     ),
                   ),
                 ],
               ),
             ),
           );
-        });
-      },
+        },
+      ),
     );
   }
 
@@ -1484,225 +1752,234 @@ class _CatalogTabState extends State<CatalogTab> {
   Widget build(BuildContext context) {
     final store = widget.store;
     final filtered = store.tiles.where((t) {
-      final matchCat = selectedCat == 'All' || t.category == selectedCat;
-      final q = searchQuery.toLowerCase();
-      final matchSearch = q.isEmpty ||
+      final catOk = selectedCategory == 'All' || t.category == selectedCategory;
+      final q = search.toLowerCase();
+      final qOk = q.isEmpty ||
           t.name.toLowerCase().contains(q) ||
-          t.code.toLowerCase().contains(q) ||
-          t.brand.toLowerCase().contains(q);
-      return matchCat && matchSearch;
+          t.size.toLowerCase().contains(q) ||
+          t.color.toLowerCase().contains(q) ||
+          t.finish.toLowerCase().contains(q);
+      return catOk && qOk;
     }).toList();
 
     final totalBoxes = store.tiles.fold<int>(0, (s, t) => s + t.stockBoxes);
-    final lowStock = store.tiles.where((t) => t.stockBoxes < 15).length;
+    final lowCount = store.tiles.where((t) => t.stockBoxes < 15).length;
 
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _openAddEditTileSheet(),
+        onPressed: () => _openTileForm(),
         icon: const Icon(Icons.add),
         label: const Text('Add Tile'),
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(14, 10, 14, 90),
+      body: Column(
         children: [
-          Row(
-            children: [
-              _statBox('Designs', '${store.tiles.length}', Colors.blue),
-              const SizedBox(width: 8),
-              _statBox('Total Stock', '$totalBoxes bx', Colors.green),
-              const SizedBox(width: 8),
-              _statBox('Low Stock', '$lowStock', Colors.red),
-            ],
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
+            child: Row(
+              children: [
+                _statCard('Designs', '${store.tiles.length}', Colors.blueGrey),
+                const SizedBox(width: 8),
+                _statCard('Total Stock', '$totalBoxes bx', Colors.green),
+                const SizedBox(width: 8),
+                _statCard('Low Stock', '$lowCount', Colors.redAccent),
+              ],
+            ),
           ),
-          const SizedBox(height: 12),
-          TextField(
-            decoration: InputDecoration(
-              hintText: 'Search tile name, SKU, or brand...',
-              prefixIcon: const Icon(Icons.search),
-              filled: true,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(16),
-                borderSide: BorderSide.none,
+          SizedBox(
+            height: 40,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              children: categories
+                  .map((c) => Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: ChoiceChip(
+                          label: Text(c, style: const TextStyle(fontSize: 12)),
+                          selected: selectedCategory == c,
+                          onSelected: (_) =>
+                              setState(() => selectedCategory = c),
+                        ),
+                      ))
+                  .toList(),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+            child: TextField(
+              onChanged: (v) => setState(() => search = v),
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search),
+                hintText: 'Search design, size, color, finish...',
+                isDense: true,
+                border:
+                    OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
               ),
             ),
-            onChanged: (v) => setState(() => searchQuery = v),
           ),
-          const SizedBox(height: 10),
-          SizedBox(
-            height: 38,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: categories.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 6),
-              itemBuilder: (_, i) {
-                final cat = categories[i];
-                return ChoiceChip(
-                  label: Text(cat),
-                  selected: selectedCat == cat,
-                  onSelected: (_) => setState(() => selectedCat = cat),
+          Expanded(
+            child: ListView.builder(
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 80),
+              itemCount: filtered.length,
+              itemBuilder: (ctx, i) {
+                final t = filtered[i];
+                final low = t.stockBoxes < 15;
+                return Card(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18)),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              width: 54,
+                              height: 54,
+                              decoration: BoxDecoration(
+                                color: parseHexColor(t.colorHex),
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(color: Colors.black26),
+                              ),
+                              alignment: Alignment.bottomLeft,
+                              padding: const EdgeInsets.all(4),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 4, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: Colors.black54,
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(t.size,
+                                    style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 9,
+                                        fontWeight: FontWeight.bold)),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '${t.category.toUpperCase()} • ${t.finish.toUpperCase()} • ${t.color.toUpperCase()}',
+                                    style: const TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.w800,
+                                        color: Color(0xFFD97706)),
+                                  ),
+                                  Text(t.name,
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.w900,
+                                          fontSize: 15)),
+                                  const SizedBox(height: 4),
+                                  Wrap(
+                                    spacing: 6,
+                                    children: [
+                                      _pill(
+                                          '₹${t.pricePerSqft.toStringAsFixed(1)}/sq.ft',
+                                          Colors.amber.shade100,
+                                          Colors.amber.shade900),
+                                      _pill(
+                                          '₹${t.effectiveBoxPrice.round()}/bx',
+                                          Colors.grey.shade200,
+                                          Colors.black87),
+                                      _pill(
+                                          '${t.stockBoxes} boxes',
+                                          low
+                                              ? Colors.red.shade100
+                                              : Colors.green.shade100,
+                                          low
+                                              ? Colors.red.shade900
+                                              : Colors.green.shade900),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.edit_outlined, size: 20),
+                              onPressed: () => _openTileForm(existing: t),
+                            ),
+                          ],
+                        ),
+                        const Divider(height: 16),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              '${t.sqftPerBox} sq.ft/box (${t.tilesPerBox} pcs)',
+                              style: const TextStyle(
+                                  fontSize: 11, color: Colors.grey),
+                            ),
+                            Row(
+                              children: [
+                                OutlinedButton(
+                                  onPressed: () {
+                                    store.calcPreselectedTile = t;
+                                    store.currentTabIndex = 1;
+                                    store.notifyListeners();
+                                  },
+                                  child: const Text('Calc'),
+                                ),
+                                const SizedBox(width: 8),
+                                FilledButton(
+                                  onPressed: () => store.addTileToBill(t),
+                                  child: const Text('+ Bill'),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
                 );
               },
             ),
           ),
-          const SizedBox(height: 12),
-          ...filtered.map((tile) => Card(
-                margin: const EdgeInsets.only(bottom: 10),
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20)),
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              color: Color(tile.colorValue),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: Colors.grey.shade400),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  '${tile.category.toUpperCase()} • ${tile.finish}',
-                                  style: const TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.bold,
-                                      color: Color(0xFFD97706)),
-                                ),
-                                Text(tile.name,
-                                    style: const TextStyle(
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 15)),
-                                Text('${tile.brand} • ${tile.code}',
-                                    style: TextStyle(
-                                        fontSize: 11,
-                                        color: Colors.grey.shade600)),
-                              ],
-                            ),
-                          ),
-                          IconButton(
-                            onPressed: () =>
-                                _openAddEditTileSheet(existing: tile),
-                            icon: const Icon(Icons.edit, size: 18),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceAround,
-                        children: [
-                          _miniMetric('Size', '${tile.size}\n${tile.sqftPerBox} ft²'),
-                          _miniMetric('Per Sq.Ft', '₹${tile.pricePerSqft}'),
-                          _miniMetric('Per Box', formatINR(tile.pricePerBox)),
-                        ],
-                      ),
-                      const Divider(height: 20),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Row(
-                            children: [
-                              IconButton.filledTonal(
-                                onPressed: () => store.adjustStock(tile, -1),
-                                icon: const Icon(Icons.remove, size: 16),
-                              ),
-                              Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 10),
-                                child: Text(
-                                  '${tile.stockBoxes} bx',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w900,
-                                    color: tile.stockBoxes < 15
-                                        ? Colors.red
-                                        : null,
-                                  ),
-                                ),
-                              ),
-                              IconButton.filledTonal(
-                                onPressed: () => store.adjustStock(tile, 1),
-                                icon: const Icon(Icons.add, size: 16),
-                              ),
-                            ],
-                          ),
-                          FilledButton.tonalIcon(
-                            onPressed: () {
-                              store.addBillItem(BillLineItem(
-                                id: 'item-${DateTime.now().millisecondsSinceEpoch}',
-                                tileId: tile.id,
-                                name: tile.name,
-                                size: tile.size,
-                                sqftPerBox: tile.sqftPerBox,
-                                boxes: 5,
-                                ratePerSqft: tile.pricePerSqft,
-                              ));
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                    content: Text(
-                                        'Added 5 boxes of ${tile.name} to Bill')),
-                              );
-                            },
-                            icon: const Icon(Icons.add_shopping_cart, size: 16),
-                            label: const Text('Add to Bill'),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              )),
         ],
       ),
     );
   }
 
-  Widget _statBox(String label, String val, Color color) {
-    return Expanded(
-      child: Card(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Column(
-            children: [
-              Text(label,
-                  style: const TextStyle(fontSize: 11, color: Colors.grey)),
-              const SizedBox(height: 2),
-              Text(val,
-                  style: TextStyle(
-                      fontSize: 17, fontWeight: FontWeight.w900, color: color)),
-            ],
+  Widget _statCard(String label, String val, Color color) => Expanded(
+        child: Card(
+          margin: EdgeInsets.zero,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            child: Column(
+              children: [
+                Text(label,
+                    style: const TextStyle(fontSize: 10, color: Colors.grey)),
+                Text(val,
+                    style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w900,
+                        color: color)),
+              ],
+            ),
           ),
         ),
-      ),
-    );
-  }
+      );
 
-  Widget _miniMetric(String label, String value) {
-    return Column(
-      children: [
-        Text(label, style: const TextStyle(fontSize: 10, color: Colors.grey)),
-        const SizedBox(height: 2),
-        Text(value,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-      ],
-    );
-  }
+  Widget _pill(String txt, Color bg, Color fg) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+        decoration: BoxDecoration(
+            color: bg, borderRadius: BorderRadius.circular(8)),
+        child: Text(txt,
+            style: TextStyle(
+                fontSize: 11, fontWeight: FontWeight.bold, color: fg)),
+      );
 }
 
-// ============================================================================
-// 8. TAB 2: SMART TILE & BOX CALCULATOR (WITH WORKING CUSTOM TILE SIZE)
-// ============================================================================
+/// ============================================================================
+/// TAB 2: SMART TILE CALCULATOR (WITH CUSTOM TILE SIZE)
+/// ============================================================================
 
 class CalculatorTab extends StatefulWidget {
-  final TileProStore store;
+  final ShowroomStore store;
   const CalculatorTab({super.key, required this.store});
 
   @override
@@ -1710,407 +1987,436 @@ class CalculatorTab extends StatefulWidget {
 }
 
 class _CalculatorTabState extends State<CalculatorTab> {
-  String? linkedTileId;
-  bool useDirectSqft = false;
-  String activePreset = '2x2';
-
-  final lenCtrl = TextEditingController(text: '15');
-  final widCtrl = TextEditingController(text: '12');
-  final directSqftCtrl = TextEditingController(text: '180');
+  final lenCtrl = TextEditingController(text: '12');
+  final widCtrl = TextEditingController(text: '10');
+  final directCtrl = TextEditingController(text: '250');
   final wastageCtrl = TextEditingController(text: '10');
-  final sqftBoxCtrl = TextEditingController(text: '16');
-  final rateCtrl = TextEditingController(text: '55');
-
-  final customLenCtrl = TextEditingController(text: '2');
-  final customWidCtrl = TextEditingController(text: '2');
-  final customPcsCtrl = TextEditingController(text: '4');
+  bool directMode = false;
+  String preset = '16|2|2x4 ft';
+  final customLCtrl = TextEditingController(text: '2');
+  final customWCtrl = TextEditingController(text: '4');
+  final customPcsCtrl = TextEditingController(text: '2');
   String customUnit = 'ft';
+  String? linkedTileId;
 
-  void _selectPreset(String key, double w, double h, int pcs) {
-    setState(() {
-      activePreset = key;
-      if (key == 'custom') {
-        _recalcCustomTileBox();
-      } else {
-        sqftBoxCtrl.text = (w * h * pcs).toStringAsFixed(1);
-      }
-    });
-  }
-
-  void _recalcCustomTileBox() {
-    final l = double.tryParse(customLenCtrl.text) ?? 0;
-    final w = double.tryParse(customWidCtrl.text) ?? 0;
-    final pcs = (int.tryParse(customPcsCtrl.text) ?? 1).clamp(1, 500);
-
-    double lFt = l;
-    double wFt = w;
-    if (customUnit == 'in') {
-      lFt = l / 12.0;
-      wFt = w / 12.0;
-    } else if (customUnit == 'mm') {
-      lFt = l / 304.8;
-      wFt = w / 304.8;
-    } else if (customUnit == 'cm') {
-      lFt = l / 30.48;
-      wFt = w / 30.48;
+  @override
+  void initState() {
+    super.initState();
+    if (widget.store.calcPreselectedTile != null) {
+      linkedTileId = widget.store.calcPreselectedTile!.id;
     }
-    final boxSqft = (lFt * wFt * pcs).clamp(0.1, 10000.0);
-    sqftBoxCtrl.text = boxSqft.toStringAsFixed(2);
   }
 
   @override
   Widget build(BuildContext context) {
-    final baseArea = useDirectSqft
-        ? (double.tryParse(directSqftCtrl.text) ?? 0)
-        : ((double.tryParse(lenCtrl.text) ?? 0) *
-            (double.tryParse(widCtrl.text) ?? 0));
-    final wastage = double.tryParse(wastageCtrl.text) ?? 10;
-    final sqftPerBox =
-        (double.tryParse(sqftBoxCtrl.text) ?? 16).clamp(0.1, 10000.0);
-    final rate = double.tryParse(rateCtrl.text) ?? 0;
+    final netSqft = directMode
+        ? (double.tryParse(directCtrl.text) ?? 0)
+        : (double.tryParse(lenCtrl.text) ?? 0) *
+            (double.tryParse(widCtrl.text) ?? 0);
+    final wastage = (double.tryParse(wastageCtrl.text) ?? 10).clamp(0, 50);
+    final totalSqft = netSqft * (1 + wastage / 100);
 
-    final areaWithWastage = baseArea * (1 + wastage / 100);
-    final boxesNeeded = (areaWithWastage / sqftPerBox).ceil();
-    final actualCoverage = boxesNeeded * sqftPerBox;
-    final estCost = actualCoverage * rate;
+    double sqftBox = 16;
+    int pcsBox = 2;
+    String sizeLabel = '2x4 ft';
+    if (preset == 'custom') {
+      final cl = (double.tryParse(customLCtrl.text) ?? 2).clamp(0.1, 10000);
+      final cw = (double.tryParse(customWCtrl.text) ?? 2).clamp(0.1, 10000);
+      pcsBox = (int.tryParse(customPcsCtrl.text) ?? 2).clamp(1, 500);
+      double factor = 1;
+      if (customUnit == 'in') factor = 1 / 12;
+      if (customUnit == 'mm') factor = 1 / 304.8;
+      if (customUnit == 'cm') factor = 1 / 30.48;
+      sqftBox = max(0.01, (cl * factor) * (cw * factor) * pcsBox);
+      sizeLabel = '${customLCtrl.text}x${customWCtrl.text} $customUnit';
+    } else {
+      final p = preset.split('|');
+      sqftBox = double.tryParse(p[0]) ?? 16;
+      pcsBox = int.tryParse(p[1]) ?? 2;
+      sizeLabel = p[2];
+    }
 
-    return ListView(
+    final boxes = totalSqft > 0 ? (totalSqft / sqftBox).ceil() : 0;
+    final linked = widget.store.tiles
+        .where((t) => t.id == linkedTileId)
+        .cast<TileItem?>()
+        .firstOrNull;
+    final estCost = linked != null ? boxes * sqftBox * linked.pricePerSqft : 0;
+
+    return SingleChildScrollView(
       padding: const EdgeInsets.all(14),
-      children: [
-        Card(
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SegmentedButton<bool>(
+            segments: const [
+              ButtonSegment(value: false, label: Text('Length × Width')),
+              ButtonSegment(value: true, label: Text('Direct Sq.Ft')),
+            ],
+            selected: {directMode},
+            onSelectionChanged: (s) => setState(() => directMode = s.first),
+          ),
+          const SizedBox(height: 12),
+          if (!directMode)
+            Row(
               children: [
-                const Text('Smart Tile & Box Calculator',
-                    style:
-                        TextStyle(fontSize: 17, fontWeight: FontWeight.w900)),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String?>(
-                  value: linkedTileId,
-                  decoration: const InputDecoration(
-                    labelText: 'Link Catalog Tile (Optional)',
-                    border: OutlineInputBorder(),
+                Expanded(
+                  child: TextField(
+                    controller: lenCtrl,
+                    keyboardType: TextInputType.number,
+                    onChanged: (_) => setState(() {}),
+                    decoration: const InputDecoration(
+                        labelText: 'Length (ft)', border: OutlineInputBorder()),
                   ),
-                  items: [
-                    const DropdownMenuItem<String?>(
-                        value: null, child: Text('-- Custom Calculation --')),
-                    ...widget.store.tiles.map((t) => DropdownMenuItem<String?>(
-                        value: t.id,
-                        child: Text('${t.name} (${t.size})'))),
-                  ],
-                  onChanged: (v) {
-                    setState(() {
-                      linkedTileId = v;
-                      if (v != null) {
-                        final tile =
-                            widget.store.tiles.firstWhere((t) => t.id == v);
-                        sqftBoxCtrl.text = tile.sqftPerBox.toString();
-                        rateCtrl.text = tile.pricePerSqft.toString();
-                      }
-                    });
-                  },
                 ),
-                const SizedBox(height: 12),
-                SegmentedButton<bool>(
-                  segments: const [
-                    ButtonSegment(value: false, label: Text('Length × Width')),
-                    ButtonSegment(value: true, label: Text('Direct Sq.Ft')),
-                  ],
-                  selected: {useDirectSqft},
-                  onSelectionChanged: (v) =>
-                      setState(() => useDirectSqft = v.first),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: TextField(
+                    controller: widCtrl,
+                    keyboardType: TextInputType.number,
+                    onChanged: (_) => setState(() {}),
+                    decoration: const InputDecoration(
+                        labelText: 'Width (ft)', border: OutlineInputBorder()),
+                  ),
                 ),
-                const SizedBox(height: 12),
-                if (!useDirectSqft)
+              ],
+            )
+          else
+            TextField(
+              controller: directCtrl,
+              keyboardType: TextInputType.number,
+              onChanged: (_) => setState(() {}),
+              decoration: const InputDecoration(
+                  labelText: 'Total Area (Sq.Ft)',
+                  border: OutlineInputBorder()),
+            ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: wastageCtrl,
+                  keyboardType: TextInputType.number,
+                  onChanged: (_) => setState(() {}),
+                  decoration: const InputDecoration(
+                      labelText: 'Wastage (%)', border: OutlineInputBorder()),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                flex: 2,
+                child: DropdownButtonFormField<String>(
+                  value: preset,
+                  decoration: const InputDecoration(
+                      labelText: 'Tile Size', border: OutlineInputBorder()),
+                  items: const [
+                    DropdownMenuItem(
+                        value: '16|2|2x4 ft', child: Text('2×4 ft (16 sqft)')),
+                    DropdownMenuItem(
+                        value: '16|4|2x2 ft', child: Text('2×2 ft (16 sqft)')),
+                    DropdownMenuItem(
+                        value: '9|6|1x1.5 ft', child: Text('1×1.5 ft (9 sqft)')),
+                    DropdownMenuItem(
+                        value: '10|10|1x1 ft', child: Text('1×1 ft (10 sqft)')),
+                    DropdownMenuItem(
+                        value: '32|2|4x4 ft', child: Text('4×4 ft (32 sqft)')),
+                    DropdownMenuItem(
+                        value: 'custom', child: Text('Custom Size...')),
+                  ],
+                  onChanged: (v) => setState(() => preset = v ?? '16|2|2x4 ft'),
+                ),
+              ),
+            ],
+          ),
+          if (preset == 'custom') ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: customLCtrl,
+                    keyboardType: TextInputType.number,
+                    onChanged: (_) => setState(() {}),
+                    decoration: const InputDecoration(
+                        labelText: 'L', border: OutlineInputBorder()),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: TextField(
+                    controller: customWCtrl,
+                    keyboardType: TextInputType.number,
+                    onChanged: (_) => setState(() {}),
+                    decoration: const InputDecoration(
+                        labelText: 'W', border: OutlineInputBorder()),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: DropdownButtonFormField<String>(
+                    value: customUnit,
+                    decoration: const InputDecoration(
+                        labelText: 'Unit', border: OutlineInputBorder()),
+                    items: const ['ft', 'in', 'mm', 'cm']
+                        .map((u) => DropdownMenuItem(value: u, child: Text(u)))
+                        .toList(),
+                    onChanged: (v) => setState(() => customUnit = v ?? 'ft'),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: TextField(
+                    controller: customPcsCtrl,
+                    keyboardType: TextInputType.number,
+                    onChanged: (_) => setState(() {}),
+                    decoration: const InputDecoration(
+                        labelText: 'Pcs/Bx', border: OutlineInputBorder()),
+                  ),
+                ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 10),
+          DropdownButtonFormField<String?>(
+            value: widget.store.tiles.any((t) => t.id == linkedTileId)
+                ? linkedTileId
+                : null,
+            decoration: const InputDecoration(
+                labelText: 'Link Catalog Tile (Optional)',
+                border: OutlineInputBorder()),
+            items: [
+              const DropdownMenuItem<String?>(
+                  value: null, child: Text('-- None --')),
+              ...widget.store.tiles.map((t) => DropdownMenuItem<String?>(
+                  value: t.id,
+                  child: Text('${t.name} (₹${t.pricePerSqft.round()}/sqft)'))),
+            ],
+            onChanged: (v) => setState(() => linkedTileId = v),
+          ),
+          const SizedBox(height: 16),
+          Card(
+            color: const Color(0xFF0F172A),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            child: Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Expanded(
-                        child: TextField(
-                          controller: lenCtrl,
-                          keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true),
-                          decoration: const InputDecoration(
-                              labelText: 'Length (ft)',
-                              border: OutlineInputBorder()),
-                          onChanged: (_) => setState(() {}),
-                        ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('BOXES REQUIRED',
+                              style:
+                                  TextStyle(color: Colors.grey, fontSize: 11)),
+                          Text('$boxes Boxes',
+                              style: const TextStyle(
+                                  color: Colors.amber,
+                                  fontSize: 28,
+                                  fontWeight: FontWeight.w900)),
+                          Text(
+                              '${boxes * pcsBox} tiles • ${(boxes * sqftBox).toStringAsFixed(1)} billed sq.ft',
+                              style: const TextStyle(
+                                  color: Colors.white70, fontSize: 11)),
+                        ],
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: TextField(
-                          controller: widCtrl,
-                          keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true),
-                          decoration: const InputDecoration(
-                              labelText: 'Width (ft)',
-                              border: OutlineInputBorder()),
-                          onChanged: (_) => setState(() {}),
-                        ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          const Text('EST. COST',
+                              style:
+                                  TextStyle(color: Colors.grey, fontSize: 11)),
+                          Text(
+                            linked != null ? formatINR(estCost) : 'Select tile',
+                            style: const TextStyle(
+                                color: Colors.greenAccent,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w900),
+                          ),
+                          Text('Net: ${netSqft.toStringAsFixed(1)} sq.ft',
+                              style: const TextStyle(
+                                  color: Colors.white60, fontSize: 11)),
+                        ],
                       ),
                     ],
-                  )
-                else
-                  TextField(
-                    controller: directSqftCtrl,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(
-                        labelText: 'Total Area (Sq.Ft)',
-                        border: OutlineInputBorder()),
-                    onChanged: (_) => setState(() {}),
                   ),
-                const SizedBox(height: 14),
-                const Text('Tile Size Preset',
-                    style:
-                        TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  children: [
-                    ChoiceChip(
-                        label: const Text('2×2 ft'),
-                        selected: activePreset == '2x2',
-                        onSelected: (_) => _selectPreset('2x2', 2, 2, 4)),
-                    ChoiceChip(
-                        label: const Text('2×4 ft'),
-                        selected: activePreset == '2x4',
-                        onSelected: (_) => _selectPreset('2x4', 2, 4, 2)),
-                    ChoiceChip(
-                        label: const Text('4×2 ft'),
-                        selected: activePreset == '4x2',
-                        onSelected: (_) => _selectPreset('4x2', 4, 2, 2)),
-                    ChoiceChip(
-                        label: const Text('1×1.5 ft'),
-                        selected: activePreset == '1x1.5',
-                        onSelected: (_) => _selectPreset('1x1.5', 1, 1.5, 6)),
-                    ChoiceChip(
-                        label: const Text('1×1 ft'),
-                        selected: activePreset == '1x1',
-                        onSelected: (_) => _selectPreset('1x1', 1, 1, 9)),
-                    ChoiceChip(
-                        label: const Text('Custom'),
-                        selected: activePreset == 'custom',
-                        onSelected: (_) => _selectPreset('custom', 0, 0, 1)),
-                  ],
-                ),
-                if (activePreset == 'custom') ...[
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Colors.amber.withAlpha(35),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Colors.amber.shade400),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Text('Custom Tile Size',
-                                style: TextStyle(fontWeight: FontWeight.bold)),
-                            DropdownButton<String>(
-                              value: customUnit,
-                              items: const [
-                                DropdownMenuItem(
-                                    value: 'ft', child: Text('Feet (ft)')),
-                                DropdownMenuItem(
-                                    value: 'in', child: Text('Inches (in)')),
-                                DropdownMenuItem(
-                                    value: 'mm', child: Text('mm')),
-                                DropdownMenuItem(
-                                    value: 'cm', child: Text('cm')),
-                              ],
-                              onChanged: (v) {
-                                setState(() {
-                                  customUnit = v ?? 'ft';
-                                  _recalcCustomTileBox();
-                                });
-                              },
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: TextField(
-                                controller: customLenCtrl,
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                        decimal: true),
-                                decoration: const InputDecoration(
-                                    labelText: 'Len',
-                                    border: OutlineInputBorder()),
-                                onChanged: (_) =>
-                                    setState(_recalcCustomTileBox),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: TextField(
-                                controller: customWidCtrl,
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                        decimal: true),
-                                decoration: const InputDecoration(
-                                    labelText: 'Wid',
-                                    border: OutlineInputBorder()),
-                                onChanged: (_) =>
-                                    setState(_recalcCustomTileBox),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: TextField(
-                                controller: customPcsCtrl,
-                                keyboardType: TextInputType.number,
-                                decoration: const InputDecoration(
-                                    labelText: 'Pcs/Box',
-                                    border: OutlineInputBorder()),
-                                onChanged: (_) =>
-                                    setState(_recalcCustomTileBox),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
+                  const SizedBox(height: 14),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: boxes <= 0
+                          ? null
+                          : () {
+                              if (linked != null) {
+                                widget.store
+                                    .addTileToBill(linked, boxes: boxes);
+                              } else {
+                                widget.store.addCustomCalcToBill(
+                                    sizeLabel, sqftBox, boxes);
+                              }
+                            },
+                      child: const Text('Send Calculated Boxes to Bill →'),
                     ),
                   ),
                 ],
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: wastageCtrl,
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                            labelText: 'Wastage %',
-                            border: OutlineInputBorder()),
-                        onChanged: (_) => setState(() {}),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: TextField(
-                        controller: sqftBoxCtrl,
-                        keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true),
-                        decoration: const InputDecoration(
-                            labelText: 'Sq.Ft/Box',
-                            border: OutlineInputBorder()),
-                        onChanged: (_) => setState(() {}),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: TextField(
-                        controller: rateCtrl,
-                        keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true),
-                        decoration: const InputDecoration(
-                            labelText: 'Rate ₹/ft²',
-                            border: OutlineInputBorder()),
-                        onChanged: (_) => setState(() {}),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+              ),
             ),
           ),
-        ),
-        const SizedBox(height: 12),
-        Card(
-          color: const Color(0xFF0F172A),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              children: [
-                Text(
-                  'Total Area: ${areaWithWastage.toStringAsFixed(1)} sq.ft (incl. ${wastage.round()}% wastage)',
-                  style: const TextStyle(color: Colors.amber, fontSize: 12),
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    _darkMetric('Boxes Needed', '$boxesNeeded', Colors.amber),
-                    _darkMetric('Coverage',
-                        '${actualCoverage.toStringAsFixed(1)} ft²', Colors.lightBlueAccent),
-                    _darkMetric('Est. Cost', formatINR(estCost), Colors.greenAccent),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: boxesNeeded <= 0
-                        ? null
-                        : () {
-                            final linked = linkedTileId != null
-                                ? widget.store.tiles
-                                    .where((t) => t.id == linkedTileId)
-                                    .toList()
-                                : <TileItem>[];
-                            final sizeLabel = linked.isNotEmpty
-                                ? linked.first.size
-                                : (activePreset == 'custom'
-                                    ? '${customLenCtrl.text}×${customWidCtrl.text} $customUnit'
-                                    : activePreset);
-                            widget.store.addBillItem(BillLineItem(
-                              id: 'calc-${DateTime.now().millisecondsSinceEpoch}',
-                              tileId: linked.isNotEmpty ? linked.first.id : null,
-                              name: linked.isNotEmpty
-                                  ? linked.first.name
-                                  : 'Custom Tile ($sizeLabel)',
-                              size: sizeLabel,
-                              sqftPerBox: sqftPerBox,
-                              boxes: boxesNeeded,
-                              ratePerSqft: rate,
-                            ));
-                            widget.store.setTab(2);
-                          },
-                    icon: const Icon(Icons.receipt_long),
-                    label: const Text('Add Calculated Boxes to Bill'),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _darkMetric(String label, String val, Color color) {
-    return Column(
-      children: [
-        Text(label, style: const TextStyle(color: Colors.grey, fontSize: 11)),
-        const SizedBox(height: 4),
-        Text(val,
-            style: TextStyle(
-                color: color, fontWeight: FontWeight.w900, fontSize: 18)),
-      ],
+        ],
+      ),
     );
   }
 }
 
-// ============================================================================
-// 9. TAB 3: COMPOSITION DEALER BILLING (NO GST TAX, GSTIN DISPLAYED)
-// ============================================================================
+/// ============================================================================
+/// SHARED BILL PREVIEW DIALOG (VIEW, COPY & PRINT/SHARE)
+/// ============================================================================
+
+void showBillPreviewDialog(
+    BuildContext context, ShowroomStore store, SaleBill bill) {
+  final firm = store.shopProfile;
+  showDialog(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          const Text('Bill of Supply',
+              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+          Text(bill.id,
+              style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFFD97706))),
+        ],
+      ),
+      content: SizedBox(
+        width: double.maxFinite,
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(firm?.name ?? 'TilePro Showroom',
+                  style: const TextStyle(
+                      fontWeight: FontWeight.w900, fontSize: 16)),
+              if (firm != null && firm.address.trim().isNotEmpty)
+                Text(firm.address.trim(),
+                    style: const TextStyle(fontSize: 12, color: Colors.grey)),
+              if (firm != null && firm.phone.trim().isNotEmpty)
+                Text('Ph: ${firm.phone.trim()}',
+                    style: const TextStyle(fontSize: 12, color: Colors.grey)),
+              if (firm != null && firm.gstin.trim().isNotEmpty)
+                Text('GSTIN: ${firm.gstin.trim()}',
+                    style: const TextStyle(
+                        fontSize: 12, fontWeight: FontWeight.bold)),
+              const Divider(height: 18),
+              Text('Date: ${bill.date}', style: const TextStyle(fontSize: 12)),
+              Text('Payment Mode: ${bill.paymentMode}',
+                  style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.teal)),
+              const SizedBox(height: 6),
+              Text(
+                  'Bill To: ${bill.customerName}${bill.customerPhone.isNotEmpty ? ' (${bill.customerPhone})' : ''}',
+                  style: const TextStyle(
+                      fontSize: 13, fontWeight: FontWeight.bold)),
+              if (bill.customerAddress.isNotEmpty)
+                Text('Address: ${bill.customerAddress}',
+                    style: const TextStyle(fontSize: 12)),
+              const Divider(height: 18),
+              ...bill.items.map((it) => Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '${it.name} (${it.size})\n${it.boxes} bx × ${it.sqftPerBox} sqft @ ₹${it.ratePerSqft.toStringAsFixed(0)}',
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                        ),
+                        Text(formatINR(it.lineTotal),
+                            style: const TextStyle(
+                                fontWeight: FontWeight.bold, fontSize: 13)),
+                      ],
+                    ),
+                  )),
+              const Divider(height: 18),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text('Subtotal'),
+                  Text(formatINR(bill.subtotal)),
+                ],
+              ),
+              if (bill.discount > 0)
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('Discount', style: TextStyle(color: Colors.red)),
+                    Text('-${formatINR(bill.discount)}',
+                        style: const TextStyle(color: Colors.red)),
+                  ],
+                ),
+              if (bill.transport > 0)
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('Transport'),
+                    Text('+${formatINR(bill.transport)}'),
+                  ],
+                ),
+              const SizedBox(height: 6),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text('Grand Total',
+                      style:
+                          TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+                  Text(formatINR(bill.grandTotal),
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w900,
+                          fontSize: 16,
+                          color: Color(0xFFD97706))),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton.icon(
+          icon: const Icon(Icons.copy),
+          label: const Text('Copy Bill / Print Text'),
+          onPressed: () {
+            Clipboard.setData(
+                ClipboardData(text: store.buildBillPlainText(bill)));
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                  content: Text(
+                      'Bill copied! Paste in WhatsApp or Bluetooth Printer app.')),
+            );
+          },
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(ctx),
+          child: const Text('Close'),
+        ),
+      ],
+    ),
+  );
+}
+
+/// ============================================================================
+/// TAB 3: BILLING (ADDRESS, PAYMENT MODE, VIEW BILL, SAVE SALE)
+/// ============================================================================
 
 class BillingTab extends StatefulWidget {
-  final TileProStore store;
+  final ShowroomStore store;
   const BillingTab({super.key, required this.store});
 
   @override
@@ -2120,714 +2426,1062 @@ class BillingTab extends StatefulWidget {
 class _BillingTabState extends State<BillingTab> {
   final custNameCtrl = TextEditingController();
   final custPhoneCtrl = TextEditingController();
-  final custSiteCtrl = TextEditingController();
+  final custAddrCtrl = TextEditingController();
   final discountCtrl = TextEditingController(text: '0');
   final transportCtrl = TextEditingController(text: '0');
-  String docType = 'ESTIMATE / QUOTATION';
+  String paymentMode = 'Cash';
 
-  SavedQuote _buildQuoteObject() {
-    final items = widget.store.currentBill;
-    final totalBoxes = items.fold<int>(0, (s, i) => s + i.boxes);
-    final totalSqft = items.fold<double>(0, (s, i) => s + i.totalSqft);
-    final subtotal = items.fold<double>(0, (s, i) => s + i.lineTotal);
-    final discount = double.tryParse(discountCtrl.text) ?? 0;
-    final transport = double.tryParse(transportCtrl.text) ?? 0;
-    final grand = ((subtotal - discount) < 0 ? 0.0 : (subtotal - discount)) +
-        transport;
+  static const paymentModes = [
+    'Cash',
+    'UPI / Online',
+    'Bank Transfer',
+    'Card',
+    'Cheque',
+    'Credit / Udhaar',
+  ];
 
-    return SavedQuote(
-      id: 'quote-${DateTime.now().millisecondsSinceEpoch}',
-      quoteNo: 'QT-${1001 + widget.store.savedQuotes.length}',
-      date: formatDateOnly(),
-      createdAt: DateTime.now().millisecondsSinceEpoch,
-      createdBy: widget.store.activeUser?.name ?? 'Staff',
+  SaleBill _buildDraftBill() {
+    double subtotal = 0;
+    int boxes = 0;
+    for (final it in widget.store.activeBillItems) {
+      subtotal += it.lineTotal;
+      boxes += it.boxes;
+    }
+    final disc = double.tryParse(discountCtrl.text) ?? 0;
+    final trans = double.tryParse(transportCtrl.text) ?? 0;
+    return SaleBill(
+      id: 'EST-${widget.store.quotes.length + 101}',
       customerName: custNameCtrl.text.trim().isEmpty
           ? 'Walk-in Customer'
           : custNameCtrl.text.trim(),
       customerPhone: custPhoneCtrl.text.trim(),
-      customerSite: custSiteCtrl.text.trim(),
-      docType: docType,
-      items: items
-          .map((e) => BillLineItem(
-                id: e.id,
-                tileId: e.tileId,
-                name: e.name,
-                size: e.size,
-                sqftPerBox: e.sqftPerBox,
-                boxes: e.boxes,
-                ratePerSqft: e.ratePerSqft,
-              ))
-          .toList(),
-      totalBoxes: totalBoxes,
-      totalSqft: totalSqft,
+      customerAddress: custAddrCtrl.text.trim(),
+      paymentMode: paymentMode,
+      items: List.from(widget.store.activeBillItems),
       subtotal: subtotal,
-      discount: discount,
-      transport: transport,
-      grandTotal: grand,
-    );
-  }
-
-  void _showBillPreviewDialog(SavedQuote q) {
-    final shop = widget.store.shop;
-    final lines = <String>[
-      '*${shop.name}*',
-      if (shop.gstin.isNotEmpty) 'GSTIN: ${shop.gstin} (Composition Dealer)',
-      '${q.docType} | ${q.quoteNo} (${q.date})',
-      'Customer: ${q.customerName}${q.customerPhone.isNotEmpty ? ' (${q.customerPhone})' : ''}',
-      '------------------------',
-      ...q.items.map((i) =>
-          '• ${i.name} (${i.size}) - ${i.boxes} bx (${i.totalSqft.toStringAsFixed(1)} ft²) @ ₹${i.ratePerSqft}/ft² = ${formatINR(i.lineTotal)}'),
-      '------------------------',
-      'Subtotal: ${formatINR(q.subtotal)}',
-      if (q.discount > 0) 'Discount: -${formatINR(q.discount)}',
-      if (q.transport > 0) 'Transport: ${formatINR(q.transport)}',
-      '*GRAND TOTAL: ${formatINR(q.grandTotal)}*',
-    ];
-    final shareText = lines.join('\n');
-
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('${q.docType} (${q.quoteNo})'),
-        content: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(shop.name,
-                  style: const TextStyle(fontWeight: FontWeight.w900)),
-              Text(shop.address, style: const TextStyle(fontSize: 12)),
-              Text('Phone: ${shop.phone}',
-                  style: const TextStyle(fontSize: 12)),
-              if (shop.gstin.isNotEmpty)
-                Text('GSTIN: ${shop.gstin}',
-                    style: const TextStyle(
-                        fontSize: 12, fontWeight: FontWeight.bold)),
-              const Text(
-                'Composition Taxable Person, not eligible to collect tax on supplies',
-                style: TextStyle(fontSize: 10, color: Colors.grey),
-              ),
-              const Divider(),
-              Text('Customer: ${q.customerName}',
-                  style: const TextStyle(fontWeight: FontWeight.bold)),
-              const SizedBox(height: 8),
-              ...q.items.map((i) => Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 3),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                            child: Text(
-                                '${i.name} (${i.boxes} bx • ${i.totalSqft.toStringAsFixed(1)} ft²)',
-                                style: const TextStyle(fontSize: 12))),
-                        Text(formatINR(i.lineTotal),
-                            style: const TextStyle(
-                                fontWeight: FontWeight.bold, fontSize: 12)),
-                      ],
-                    ),
-                  )),
-              const Divider(),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text('Grand Total',
-                      style:
-                          TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-                  Text(formatINR(q.grandTotal),
-                      style: const TextStyle(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 16,
-                          color: Colors.green)),
-                ],
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Clipboard.setData(ClipboardData(text: shareText));
-              Navigator.pop(ctx);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                    content: Text('Bill text copied! Paste into WhatsApp.')),
-              );
-            },
-            child: const Text('Copy for WhatsApp'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Close'),
-          ),
-        ],
-      ),
+      discount: disc,
+      transport: trans,
+      grandTotal: max(0.0, subtotal - disc + trans),
+      totalBoxes: boxes,
+      createdBy: widget.store.currentUserName ?? 'Staff',
+      date: DateTime.now().toString().substring(0, 16),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final store = widget.store;
-    final quote = _buildQuoteObject();
+    final draft = _buildDraftBill();
 
-    return ListView(
+    return SingleChildScrollView(
       padding: const EdgeInsets.all(14),
-      children: [
-        Card(
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text('Customer Bill (Composition)',
-                        style: TextStyle(
-                            fontWeight: FontWeight.w900, fontSize: 15)),
-                    TextButton(
-                      onPressed: () {
-                        store.clearBill();
-                        custNameCtrl.clear();
-                        custPhoneCtrl.clear();
-                        custSiteCtrl.clear();
-                        discountCtrl.text = '0';
-                        transportCtrl.text = '0';
-                      },
-                      child: const Text('Clear'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                TextField(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
                   controller: custNameCtrl,
                   decoration: const InputDecoration(
                       labelText: 'Customer Name', border: OutlineInputBorder()),
                 ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: custPhoneCtrl,
-                        keyboardType: TextInputType.phone,
-                        decoration: const InputDecoration(
-                            labelText: 'WhatsApp / Mobile',
-                            border: OutlineInputBorder()),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: DropdownButtonFormField<String>(
-                        value: docType,
-                        decoration: const InputDecoration(
-                            labelText: 'Type', border: OutlineInputBorder()),
-                        items: const [
-                          DropdownMenuItem(
-                              value: 'ESTIMATE / QUOTATION',
-                              child: Text('Estimate')),
-                          DropdownMenuItem(
-                              value: 'BILL OF SUPPLY',
-                              child: Text('Bill of Supply')),
-                        ],
-                        onChanged: (v) =>
-                            setState(() => docType = v ?? 'ESTIMATE / QUOTATION'),
-                      ),
-                    ),
-                  ],
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TextField(
+                  controller: custPhoneCtrl,
+                  keyboardType: TextInputType.phone,
+                  decoration: const InputDecoration(
+                      labelText: 'Mobile / WhatsApp',
+                      border: OutlineInputBorder()),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ),
-        const SizedBox(height: 10),
-        if (store.currentBill.isEmpty)
-          const Card(
-            child: Padding(
-              padding: EdgeInsets.all(24),
+          const SizedBox(height: 10),
+          TextField(
+            controller: custAddrCtrl,
+            decoration: const InputDecoration(
+                labelText: 'Customer / Site Delivery Address',
+                border: OutlineInputBorder()),
+          ),
+          const SizedBox(height: 10),
+          DropdownButtonFormField<String>(
+            value: paymentMode,
+            decoration: const InputDecoration(
+                labelText: 'Mode of Payment', border: OutlineInputBorder()),
+            items: paymentModes
+                .map((m) => DropdownMenuItem(value: m, child: Text(m)))
+                .toList(),
+            onChanged: (v) => setState(() => paymentMode = v ?? 'Cash'),
+          ),
+          const SizedBox(height: 10),
+          DropdownButtonFormField<String?>(
+            value: null,
+            decoration: const InputDecoration(
+                labelText: '+ Add Tile from Catalog',
+                border: OutlineInputBorder()),
+            items: store.tiles
+                .map((t) => DropdownMenuItem<String?>(
+                    value: t.id,
+                    child: Text('${t.name} (${t.size} • ${t.stockBoxes} bx)')))
+                .toList(),
+            onChanged: (id) {
+              if (id == null) return;
+              final tile = store.tiles.firstWhere((t) => t.id == id);
+              store.addTileToBill(tile);
+              setState(() {});
+            },
+          ),
+          const SizedBox(height: 12),
+          if (store.activeBillItems.isEmpty)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 20),
               child: Center(
-                child: Text(
-                    'No tiles in bill yet. Add from Catalog or Calculator.'),
-              ),
-            ),
-          )
-        else
-          ...store.currentBill.asMap().entries.map((entry) {
-            final idx = entry.key;
-            final item = entry.value;
-            return Card(
-              child: ListTile(
-                title: Text(item.name,
-                    style: const TextStyle(fontWeight: FontWeight.bold)),
-                subtitle: Text(
-                    '${item.size} • ${item.boxes} bx (${item.totalSqft.toStringAsFixed(1)} ft²) @ ₹${item.ratePerSqft}/ft²'),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(formatINR(item.lineTotal),
-                        style: const TextStyle(
-                            fontWeight: FontWeight.w900, color: Colors.green)),
-                    IconButton(
-                      icon: const Icon(Icons.delete_outline, color: Colors.red),
-                      onPressed: () => store.removeBillItem(idx),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }),
-        const SizedBox(height: 10),
-        Card(
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: discountCtrl,
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                            labelText: 'Discount (₹)',
-                            border: OutlineInputBorder()),
-                        onChanged: (_) => setState(() {}),
+                  child: Text('No tiles in bill yet.',
+                      style: TextStyle(color: Colors.grey))),
+            )
+          else
+            ...store.activeBillItems.asMap().entries.map((entry) {
+              final idx = entry.key;
+              final item = entry.value;
+              return Card(
+                margin: const EdgeInsets.only(bottom: 8),
+                child: Padding(
+                  padding: const EdgeInsets.all(10),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(item.name,
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w800)),
+                            Text(
+                                '${item.size} • ${item.boxes} bx × ${item.sqftPerBox} sqft @ ₹${item.ratePerSqft.toStringAsFixed(0)}',
+                                style: const TextStyle(
+                                    fontSize: 11, color: Colors.grey)),
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: TextField(
-                        controller: transportCtrl,
-                        keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(
-                            labelText: 'Transport (₹)',
-                            border: OutlineInputBorder()),
-                        onChanged: (_) => setState(() {}),
+                      IconButton(
+                        icon: const Icon(Icons.remove_circle_outline),
+                        onPressed: () {
+                          setState(() {
+                            if (item.boxes > 1) {
+                              item.boxes--;
+                            } else {
+                              store.activeBillItems.removeAt(idx);
+                            }
+                          });
+                        },
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                        '${quote.totalBoxes} boxes • ${quote.totalSqft.toStringAsFixed(1)} ft²'),
-                    Text(formatINR(quote.grandTotal),
-                        style: const TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w900,
-                            color: Colors.green)),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: FilledButton.icon(
-                        onPressed: store.currentBill.isEmpty
-                            ? null
-                            : () {
-                                store.saveQuote(quote);
-                                store.setTab(3);
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                      content: Text(
-                                          'Saved ${quote.quoteNo} & synced')),
-                                );
-                              },
-                        icon: const Icon(Icons.cloud_upload),
-                        label: const Text('Save Quote'),
+                      Text('${item.boxes}',
+                          style: const TextStyle(fontWeight: FontWeight.bold)),
+                      IconButton(
+                        icon: const Icon(Icons.add_circle_outline),
+                        onPressed: () => setState(() => item.boxes++),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: store.currentBill.isEmpty
-                            ? null
-                            : () => _showBillPreviewDialog(quote),
-                        icon: const Icon(Icons.share),
-                        label: const Text('Preview / Share'),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-// ============================================================================
-// 10. TAB 4: SAVED QUOTES HISTORY
-// ============================================================================
-
-class SavedQuotesTab extends StatelessWidget {
-  final TileProStore store;
-  const SavedQuotesTab({super.key, required this.store});
-
-  @override
-  Widget build(BuildContext context) {
-    if (store.savedQuotes.isEmpty) {
-      return const Center(
-        child: Text('No saved quotes yet. Create one in the Billing tab.'),
-      );
-    }
-
-    return ListView.builder(
-      padding: const EdgeInsets.all(14),
-      itemCount: store.savedQuotes.length,
-      itemBuilder: (ctx, i) {
-        final q = store.savedQuotes[i];
-        return Card(
-          margin: const EdgeInsets.only(bottom: 10),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          child: ListTile(
-            title: Text('${q.customerName} (${q.quoteNo})',
-                style: const TextStyle(fontWeight: FontWeight.bold)),
-            subtitle: Text(
-                '${q.date} • By ${q.createdBy}\n${q.totalBoxes} boxes (${q.totalSqft.toStringAsFixed(1)} ft²)'),
-            isThreeLine: true,
-            trailing: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(formatINR(q.grandTotal),
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w900, color: Colors.green)),
-                InkWell(
-                  onTap: () => store.deleteQuote(i),
-                  child: const Icon(Icons.delete_outline,
-                      size: 18, color: Colors.red),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
-// ============================================================================
-// 11. TAB 5: OWNER LIVE MONITOR, STAFF MANAGER & FREE CLOUD SETUP
-// ============================================================================
-
-class OwnerMonitorTab extends StatelessWidget {
-  final TileProStore store;
-  const OwnerMonitorTab({super.key, required this.store});
-
-  void _openCloudSetupDialog(BuildContext context) {
-    final urlCtrl = TextEditingController(text: store.cloudApiUrl);
-    final keyCtrl = TextEditingController(text: store.cloudApiKey);
-
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Free Cloud Sync (Google Drive)'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Paste your Google Drive Apps Script Web App URL (15 GB free, no credit card):',
-                style: TextStyle(fontSize: 12),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: urlCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Google Drive Web App URL',
-                  hintText: 'https://script.google.com/macros/s/.../exec',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: keyCtrl,
-                obscureText: true,
-                decoration: const InputDecoration(
-                  labelText: 'Secret Key (Optional)',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () async {
-              final ok =
-                  await store.testCloudHealth(urlCtrl.text, keyCtrl.text);
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(ok
-                        ? 'Cloud Connected Successfully!'
-                        : 'Connection failed. Check your Firebase URL & Rules.'),
+                      Text(formatINR(item.lineTotal),
+                          style: const TextStyle(
+                              fontWeight: FontWeight.w900,
+                              color: Color(0xFFD97706))),
+                    ],
                   ),
-                );
-              }
-            },
-            child: const Text('Test'),
-          ),
-          FilledButton(
-            onPressed: () {
-              store.configureCloudSync(urlCtrl.text, keyCtrl.text);
-              Navigator.pop(ctx);
-            },
-            child: const Text('Save & Sync'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _openAddStaffDialog(BuildContext context) {
-    final nameCtrl = TextEditingController();
-    final pinCtrl = TextEditingController();
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Add Staff Login'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: nameCtrl,
-              decoration: const InputDecoration(
-                  labelText: 'Staff Name (e.g., Vikram Counter 2)'),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: pinCtrl,
-              maxLength: 4,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: '4-Digit PIN'),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          FilledButton(
-            onPressed: () {
-              if (nameCtrl.text.trim().isNotEmpty &&
-                  pinCtrl.text.trim().length == 4) {
-                store.addStaff(nameCtrl.text.trim(), pinCtrl.text.trim());
-                Navigator.pop(ctx);
-              }
-            },
-            child: const Text('Create'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _openShopProfileDialog(BuildContext context) {
-    final nameCtrl = TextEditingController(text: store.shop.name);
-    final gstinCtrl = TextEditingController(text: store.shop.gstin);
-    final phoneCtrl = TextEditingController(text: store.shop.phone);
-    final addrCtrl = TextEditingController(text: store.shop.address);
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Shop Profile & GSTIN'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+                ),
+              );
+            }),
+          const SizedBox(height: 8),
+          Row(
             children: [
-              TextField(
-                  controller: nameCtrl,
-                  decoration: const InputDecoration(labelText: 'Shop Name')),
-              TextField(
-                  controller: gstinCtrl,
-                  decoration: const InputDecoration(labelText: 'GSTIN Number')),
-              TextField(
-                  controller: phoneCtrl,
-                  decoration: const InputDecoration(labelText: 'Phone')),
-              TextField(
-                  controller: addrCtrl,
-                  decoration: const InputDecoration(labelText: 'Address')),
+              Expanded(
+                child: TextField(
+                  controller: discountCtrl,
+                  keyboardType: TextInputType.number,
+                  onChanged: (_) => setState(() {}),
+                  decoration: const InputDecoration(
+                      labelText: 'Discount (₹)', border: OutlineInputBorder()),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: TextField(
+                  controller: transportCtrl,
+                  keyboardType: TextInputType.number,
+                  onChanged: (_) => setState(() {}),
+                  decoration: const InputDecoration(
+                      labelText: 'Transport (₹)', border: OutlineInputBorder()),
+                ),
+              ),
             ],
           ),
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          FilledButton(
-            onPressed: () {
-              store.updateShopProfile(ShopProfile(
-                name: nameCtrl.text.trim(),
-                gstin: gstinCtrl.text.trim().toUpperCase(),
-                phone: phoneCtrl.text.trim(),
-                address: addrCtrl.text.trim(),
-                ownerPin: store.shop.ownerPin,
-              ));
-              Navigator.pop(ctx);
-            },
-            child: const Text('Save'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final totalSales =
-        store.savedQuotes.fold<double>(0, (s, q) => s + q.grandTotal);
-    final totalBoxes =
-        store.savedQuotes.fold<int>(0, (s, q) => s + q.totalBoxes);
-
-    return ListView(
-      padding: const EdgeInsets.all(14),
-      children: [
-        Card(
-          color: const Color(0xFF0F172A),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('OWNER LIVE CLOUD MONITOR',
-                    style: TextStyle(
-                        color: Colors.amber,
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold)),
-                const SizedBox(height: 12),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    _kpi('Total Billed', formatINR(totalSales), Colors.greenAccent),
-                    _kpi('Quotes', '${store.savedQuotes.length}', Colors.amber),
-                    _kpi('Boxes', '$totalBoxes', Colors.lightBlueAccent),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-        if (store.isOwner) ...[
           const SizedBox(height: 12),
           Card(
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-            child: ListTile(
-              leading: const Icon(Icons.cloud_done, color: Colors.blue),
-              title: const Text('Google Drive Cloud (15 GB Free)',
-                  style: TextStyle(fontWeight: FontWeight.bold)),
-              subtitle: Text(store.cloudApiUrl.isEmpty
-                  ? 'Tap Setup to connect Google Drive (No Card)'
-                  : store.cloudApiUrl),
-              trailing: FilledButton.tonal(
-                onPressed: () => _openCloudSetupDialog(context),
-                child: const Text('Setup'),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('Total (${draft.totalBoxes} bx)',
+                      style: const TextStyle(fontWeight: FontWeight.bold)),
+                  Text(formatINR(draft.grandTotal),
+                      style: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w900,
+                          color: Color(0xFFD97706))),
+                ],
               ),
             ),
           ),
-          Card(
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-            child: ListTile(
-              leading: const Icon(Icons.store, color: Colors.amber),
-              title: const Text('Shop Profile & GSTIN',
-                  style: TextStyle(fontWeight: FontWeight.bold)),
-              subtitle: Text('${store.shop.name}\nGSTIN: ${store.shop.gstin}'),
-              isThreeLine: true,
-              trailing: IconButton(
-                icon: const Icon(Icons.edit),
-                onPressed: () => _openShopProfileDialog(context),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.visibility_outlined),
+                  label: const Text('View Bill'),
+                  onPressed: store.activeBillItems.isEmpty
+                      ? null
+                      : () => showBillPreviewDialog(context, store, draft),
+                ),
               ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: FilledButton.icon(
+                  icon: const Icon(Icons.save_outlined),
+                  label: const Text('Save Sale'),
+                  onPressed: store.activeBillItems.isEmpty
+                      ? null
+                      : () {
+                          final saved = store.saveActiveBill(
+                            customerName: custNameCtrl.text,
+                            customerPhone: custPhoneCtrl.text,
+                            customerAddress: custAddrCtrl.text,
+                            paymentMode: paymentMode,
+                            discount: double.tryParse(discountCtrl.text) ?? 0,
+                            transport: double.tryParse(transportCtrl.text) ?? 0,
+                          );
+                          custNameCtrl.clear();
+                          custPhoneCtrl.clear();
+                          custAddrCtrl.clear();
+                          discountCtrl.text = '0';
+                          transportCtrl.text = '0';
+                          setState(() => paymentMode = 'Cash');
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                                content: Text(
+                                    'Saved ${saved.id} & deducted stock!')),
+                          );
+                        },
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// ============================================================================
+/// TAB 4: BOOKS (SALE BOOK, PURCHASE BOOK, STOCK STATUS, CUSTOMER HISTORY)
+/// ============================================================================
+
+class BooksTab extends StatefulWidget {
+  final ShowroomStore store;
+  const BooksTab({super.key, required this.store});
+
+  @override
+  State<BooksTab> createState() => _BooksTabState();
+}
+
+class _BooksTabState extends State<BooksTab> {
+  final supplierCtrl = TextEditingController();
+  final invNoCtrl = TextEditingController();
+  final boxesCtrl = TextEditingController(text: '50');
+  final rateCtrl = TextEditingController(text: '450');
+  String? selectedPurTileId;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = widget.store;
+    return DefaultTabController(
+      length: 4,
+      child: Column(
+        children: [
+          const TabBar(
+            isScrollable: true,
+            tabs: [
+              Tab(text: 'Sale Book'),
+              Tab(text: 'Purchase Book'),
+              Tab(text: 'Stock Status'),
+              Tab(text: 'Customers'),
+            ],
+          ),
+          Expanded(
+            child: TabBarView(
+              children: [
+                // 1. Sale Book
+                store.quotes.isEmpty
+                    ? const Center(child: Text('No sales recorded yet.'))
+                    : ListView.builder(
+                        padding: const EdgeInsets.all(12),
+                        itemCount: store.quotes.length,
+                        itemBuilder: (ctx, i) {
+                          final q = store.quotes[i];
+                          return Card(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            child: ListTile(
+                              title: Text('${q.customerName} (${q.id})',
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w800)),
+                              subtitle: Text(
+                                '${q.date} • ${q.totalBoxes} bx • ${q.paymentMode}${q.customerAddress.isNotEmpty ? '\n${q.customerAddress}' : ''}',
+                                style: const TextStyle(fontSize: 12),
+                              ),
+                              trailing: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Text(formatINR(q.grandTotal),
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.w900,
+                                          color: Colors.green)),
+                                  const Text('Tap to View',
+                                      style: TextStyle(
+                                          fontSize: 10, color: Colors.blue)),
+                                ],
+                              ),
+                              onTap: () =>
+                                  showBillPreviewDialog(context, store, q),
+                            ),
+                          );
+                        },
+                      ),
+
+                // 2. Purchase Book
+                SingleChildScrollView(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    children: [
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Column(
+                            children: [
+                              TextField(
+                                controller: supplierCtrl,
+                                decoration: const InputDecoration(
+                                    labelText: 'Supplier / Factory Name',
+                                    border: OutlineInputBorder()),
+                              ),
+                              const SizedBox(height: 8),
+                              TextField(
+                                controller: invNoCtrl,
+                                decoration: const InputDecoration(
+                                    labelText: 'Invoice / Challan No.',
+                                    border: OutlineInputBorder()),
+                              ),
+                              const SizedBox(height: 8),
+                              DropdownButtonFormField<String?>(
+                                value: store.tiles
+                                        .any((t) => t.id == selectedPurTileId)
+                                    ? selectedPurTileId
+                                    : null,
+                                decoration: const InputDecoration(
+                                    labelText: 'Tile Design',
+                                    border: OutlineInputBorder()),
+                                items: store.tiles
+                                    .map((t) => DropdownMenuItem<String?>(
+                                        value: t.id,
+                                        child: Text('${t.name} (${t.size})')))
+                                    .toList(),
+                                onChanged: (v) =>
+                                    setState(() => selectedPurTileId = v),
+                              ),
+                              const SizedBox(height: 8),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: TextField(
+                                      controller: boxesCtrl,
+                                      keyboardType: TextInputType.number,
+                                      decoration: const InputDecoration(
+                                          labelText: 'Boxes',
+                                          border: OutlineInputBorder()),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: TextField(
+                                      controller: rateCtrl,
+                                      keyboardType: TextInputType.number,
+                                      decoration: const InputDecoration(
+                                          labelText: 'Rate / Box (₹)',
+                                          border: OutlineInputBorder()),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              SizedBox(
+                                width: double.infinity,
+                                child: FilledButton(
+                                  onPressed: () {
+                                    if (supplierCtrl.text.trim().isEmpty ||
+                                        selectedPurTileId == null) {
+                                      return;
+                                    }
+                                    final tile = store.tiles.firstWhere(
+                                        (t) => t.id == selectedPurTileId);
+                                    final bx =
+                                        int.tryParse(boxesCtrl.text) ?? 1;
+                                    final rt =
+                                        double.tryParse(rateCtrl.text) ?? 0;
+                                    store.addPurchase(
+                                      supplier: supplierCtrl.text.trim(),
+                                      invNo: invNoCtrl.text.trim(),
+                                      tile: tile,
+                                      boxes: max(1, bx),
+                                      rateBox: max(0, rt),
+                                    );
+                                    supplierCtrl.clear();
+                                    invNoCtrl.clear();
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(
+                                            content: Text(
+                                                'Added +$bx boxes to stock!')));
+                                  },
+                                  child: const Text(
+                                      '+ Save Purchase & Add to Stock'),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      ...store.purchases.map((p) => Card(
+                            child: ListTile(
+                              title: Text('${p.supplier} — ${p.tileName}',
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.bold)),
+                              subtitle: Text(
+                                  'Inv: ${p.invNo} • +${p.boxes} bx @ ₹${p.rateBox.round()}/bx • ${p.date}'),
+                              trailing: Text(formatINR(p.totalAmount),
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w900)),
+                            ),
+                          )),
+                    ],
+                  ),
+                ),
+
+                // 3. Stock Status (Dedicated +/- screen)
+                ListView.builder(
+                  padding: const EdgeInsets.all(12),
+                  itemCount: store.tiles.length,
+                  itemBuilder: (ctx, i) {
+                    final t = store.tiles[i];
+                    return Card(
+                      child: ListTile(
+                        title: Text(t.name,
+                            style:
+                                const TextStyle(fontWeight: FontWeight.w800)),
+                        subtitle: Text('${t.size} • ${t.color}'),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              icon: const Icon(Icons.remove_circle_outline),
+                              onPressed: () => store.adjustStock(t.id, -1),
+                            ),
+                            Text('${t.stockBoxes} bx',
+                                style: TextStyle(
+                                    fontWeight: FontWeight.w900,
+                                    color: t.stockBoxes < 15
+                                        ? Colors.red
+                                        : Colors.green)),
+                            IconButton(
+                              icon: const Icon(Icons.add_circle_outline),
+                              onPressed: () => store.adjustStock(t.id, 1),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+
+                // 4. Customer History
+                Builder(builder: (ctx) {
+                  final map = <String, Map<String, dynamic>>{};
+                  for (final q in store.quotes) {
+                    final key = (q.customerPhone.isNotEmpty
+                            ? q.customerPhone
+                            : q.customerName)
+                        .toLowerCase();
+                    map.putIfAbsent(
+                        key,
+                        () => {
+                              'name': q.customerName,
+                              'phone': q.customerPhone,
+                              'bills': 0,
+                              'boxes': 0,
+                              'spent': 0.0,
+                            });
+                    map[key]!['bills'] = (map[key]!['bills'] as int) + 1;
+                    map[key]!['boxes'] =
+                        (map[key]!['boxes'] as int) + q.totalBoxes;
+                    map[key]!['spent'] =
+                        (map[key]!['spent'] as double) + q.grandTotal;
+                  }
+                  final list = map.values.toList();
+                  if (list.isEmpty) {
+                    return const Center(
+                        child: Text('No customer history yet.'));
+                  }
+                  return ListView.builder(
+                    padding: const EdgeInsets.all(12),
+                    itemCount: list.length,
+                    itemBuilder: (_, i) {
+                      final c = list[i];
+                      return Card(
+                        child: ListTile(
+                          title: Text(c['name'].toString(),
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w800)),
+                          subtitle: Text(
+                              '${c['phone'].toString().isEmpty ? 'No phone' : c['phone']} • ${c['bills']} bills • ${c['boxes']} boxes'),
+                          trailing: Text(formatINR(c['spent'] as double),
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.w900,
+                                  color: Color(0xFFD97706))),
+                        ),
+                      );
+                    },
+                  );
+                }),
+              ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// ============================================================================
+/// TAB 5: OWNER LIVE DASHBOARD (FIRM & GSTIN SETTINGS, BACKUP, OTP PIN, LOGS)
+/// ============================================================================
+
+class OwnerTab extends StatefulWidget {
+  final ShowroomStore store;
+  const OwnerTab({super.key, required this.store});
+
+  @override
+  State<OwnerTab> createState() => _OwnerTabState();
+}
+
+class _OwnerTabState extends State<OwnerTab> {
+  late TextEditingController shopNameCtrl;
+  late TextEditingController shopGstinCtrl;
+  late TextEditingController shopPhoneCtrl;
+  late TextEditingController shopAddrCtrl;
+  late TextEditingController cloudCtrl;
+  final newStaffNameCtrl = TextEditingController();
+  final newStaffPinCtrl = TextEditingController();
+  final otpInputCtrl = TextEditingController();
+  final newOwnerPinCtrl = TextEditingController();
+  String? generatedOtp;
+
+  @override
+  void initState() {
+    super.initState();
+    final f = widget.store.shopProfile;
+    shopNameCtrl = TextEditingController(text: f?.name ?? '');
+    shopGstinCtrl = TextEditingController(text: f?.gstin ?? '');
+    shopPhoneCtrl = TextEditingController(text: f?.phone ?? '');
+    shopAddrCtrl = TextEditingController(text: f?.address ?? '');
+    cloudCtrl = TextEditingController(text: widget.store.cloudUrl);
+  }
+
+  void _toast(String msg) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final store = widget.store;
+    final salesSum = store.quotes.fold<double>(0, (s, q) => s + q.grandTotal);
+    final purSum =
+        store.purchases.fold<double>(0, (s, p) => s + p.totalAmount);
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('TOTAL SALES',
+                            style: TextStyle(fontSize: 10, color: Colors.grey)),
+                        Text(formatINR(salesSum),
+                            style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w900,
+                                color: Colors.green)),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('TOTAL PURCHASES',
+                            style: TextStyle(fontSize: 10, color: Colors.grey)),
+                        Text(formatINR(purSum),
+                            style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w900,
+                                color: Colors.blue)),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+
+          // Firm & GSTIN Settings
           Card(
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             child: Padding(
               padding: const EdgeInsets.all(14),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('FIRM PROFILE & GSTIN SETTINGS',
+                      style:
+                          TextStyle(fontSize: 12, fontWeight: FontWeight.w900)),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: shopNameCtrl,
+                    decoration: const InputDecoration(
+                        labelText: 'Firm / Showroom Name',
+                        border: OutlineInputBorder()),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: shopGstinCtrl,
+                    textCapitalization: TextCapitalization.characters,
+                    decoration: const InputDecoration(
+                        labelText: 'GSTIN (Optional - printed on bill)',
+                        border: OutlineInputBorder()),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: shopPhoneCtrl,
+                    keyboardType: TextInputType.phone,
+                    decoration: const InputDecoration(
+                        labelText: 'Showroom Mobile / WhatsApp',
+                        border: OutlineInputBorder()),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: shopAddrCtrl,
+                    decoration: const InputDecoration(
+                        labelText: 'Showroom Address',
+                        border: OutlineInputBorder()),
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: () {
+                        if (shopNameCtrl.text.trim().isEmpty) {
+                          return _toast('Firm name cannot be empty');
+                        }
+                        store.updateFirmSettings(
+                          name: shopNameCtrl.text.trim(),
+                          gstin: shopGstinCtrl.text.trim(),
+                          phone: shopPhoneCtrl.text.trim(),
+                          address: shopAddrCtrl.text.trim(),
+                        );
+                        _toast('Firm & GSTIN settings saved!');
+                      },
+                      child: const Text('Save Firm & GSTIN Details'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+
+          // Backup & Restore
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('DATA BACKUP & RESTORE',
+                      style:
+                          TextStyle(fontSize: 12, fontWeight: FontWeight.w900)),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: FilledButton(
+                          onPressed: () {
+                            final raw = jsonEncode(store.exportStateMap());
+                            Clipboard.setData(ClipboardData(text: raw));
+                            _toast(
+                                'Full JSON Backup copied! Paste into WhatsApp/Notes to save.');
+                          },
+                          child: const Text('Take Backup'),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () {
+                            final restoreCtrl = TextEditingController();
+                            showDialog(
+                              context: context,
+                              builder: (ctx) => AlertDialog(
+                                title: const Text('Restore JSON Backup'),
+                                content: TextField(
+                                  controller: restoreCtrl,
+                                  maxLines: 5,
+                                  decoration: const InputDecoration(
+                                      hintText: 'Paste backup JSON here...',
+                                      border: OutlineInputBorder()),
+                                ),
+                                actions: [
+                                  TextButton(
+                                      onPressed: () => Navigator.pop(ctx),
+                                      child: const Text('Cancel')),
+                                  FilledButton(
+                                    onPressed: () {
+                                      final ok = store.restoreFromJsonString(
+                                          restoreCtrl.text.trim());
+                                      Navigator.pop(ctx);
+                                      _toast(ok
+                                          ? 'Backup restored!'
+                                          : 'Invalid backup JSON');
+                                    },
+                                    child: const Text('Restore'),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                          child: const Text('Restore'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+
+          // Change Owner PIN via OTP
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text('Staff Logins & PINs',
-                          style: TextStyle(fontWeight: FontWeight.w900)),
-                      TextButton.icon(
-                        onPressed: () => _openAddStaffDialog(context),
-                        icon: const Icon(Icons.person_add, size: 18),
-                        label: const Text('Add Staff'),
+                      const Text('OWNER PIN (OTP)',
+                          style: TextStyle(
+                              fontSize: 12, fontWeight: FontWeight.w900)),
+                      TextButton(
+                        onPressed: () {
+                          final otp =
+                              (100000 + Random().nextInt(900000)).toString();
+                          setState(() => generatedOtp = otp);
+                          _toast('Generated 6-digit OTP');
+                        },
+                        child: const Text('Generate OTP'),
                       ),
                     ],
                   ),
-                  ...store.staffMembers.map((s) => ListTile(
+                  if (generatedOtp != null) ...[
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: Colors.green.shade50,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text('Verification OTP: $generatedOtp',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                              fontWeight: FontWeight.w900,
+                              color: Colors.green)),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: otpInputCtrl,
+                            maxLength: 6,
+                            keyboardType: TextInputType.number,
+                            decoration: const InputDecoration(
+                                labelText: '6-Digit OTP',
+                                counterText: '',
+                                border: OutlineInputBorder()),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: TextField(
+                            controller: newOwnerPinCtrl,
+                            obscureText: true,
+                            maxLength: 4,
+                            keyboardType: TextInputType.number,
+                            decoration: const InputDecoration(
+                                labelText: 'New 4-Digit PIN',
+                                counterText: '',
+                                border: OutlineInputBorder()),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        onPressed: () {
+                          if (otpInputCtrl.text.trim() != generatedOtp) {
+                            return _toast('Invalid OTP');
+                          }
+                          final np = newOwnerPinCtrl.text.trim();
+                          if (np.length != 4 || int.tryParse(np) == null) {
+                            return _toast('Enter valid 4-digit PIN');
+                          }
+                          store.updateOwnerPin(np);
+                          otpInputCtrl.clear();
+                          newOwnerPinCtrl.clear();
+                          setState(() => generatedOtp = null);
+                          _toast('Owner PIN updated!');
+                        },
+                        child: const Text('Verify OTP & Update Owner PIN'),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+
+          // Staff Manager
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('STAFF LOGINS & PINS',
+                      style:
+                          TextStyle(fontSize: 12, fontWeight: FontWeight.w900)),
+                  const SizedBox(height: 8),
+                  ...store.staffList.map((s) => ListTile(
                         dense: true,
+                        contentPadding: EdgeInsets.zero,
                         title: Text(s.name,
                             style:
                                 const TextStyle(fontWeight: FontWeight.bold)),
-                        subtitle: Text('PIN: ${s.pin}'),
-                        trailing: store.staffMembers.length > 1
-                            ? IconButton(
-                                icon: const Icon(Icons.delete_outline,
-                                    color: Colors.red),
-                                onPressed: () => store.removeStaff(s.id),
-                              )
-                            : null,
+                        subtitle: const Text('PIN: •••• (Hidden)'),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              icon: const Icon(Icons.key, size: 20),
+                              onPressed: () {
+                                final ctrl = TextEditingController();
+                                showDialog(
+                                  context: context,
+                                  builder: (ctx) => AlertDialog(
+                                    title: Text('Change PIN: ${s.name}'),
+                                    content: TextField(
+                                      controller: ctrl,
+                                      obscureText: true,
+                                      maxLength: 4,
+                                      keyboardType: TextInputType.number,
+                                      decoration: const InputDecoration(
+                                          labelText: 'New 4-Digit PIN',
+                                          border: OutlineInputBorder()),
+                                    ),
+                                    actions: [
+                                      TextButton(
+                                          onPressed: () => Navigator.pop(ctx),
+                                          child: const Text('Cancel')),
+                                      FilledButton(
+                                        onPressed: () {
+                                          if (ctrl.text.trim().length == 4) {
+                                            store.changeStaffPin(
+                                                s.id, ctrl.text.trim());
+                                            Navigator.pop(ctx);
+                                            _toast('PIN updated!');
+                                          }
+                                        },
+                                        child: const Text('Save'),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              },
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.delete_outline,
+                                  color: Colors.redAccent, size: 20),
+                              onPressed: () => store.removeStaff(s.id),
+                            ),
+                          ],
+                        ),
                       )),
+                  const Divider(),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: newStaffNameCtrl,
+                          decoration: const InputDecoration(
+                              labelText: 'Staff Name',
+                              border: OutlineInputBorder()),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      SizedBox(
+                        width: 90,
+                        child: TextField(
+                          controller: newStaffPinCtrl,
+                          obscureText: true,
+                          maxLength: 4,
+                          keyboardType: TextInputType.number,
+                          decoration: const InputDecoration(
+                              labelText: 'PIN',
+                              counterText: '',
+                              border: OutlineInputBorder()),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      FilledButton(
+                        onPressed: () {
+                          final n = newStaffNameCtrl.text.trim();
+                          final p = newStaffPinCtrl.text.trim();
+                          if (n.isEmpty || p.length != 4) {
+                            return _toast('Enter name & 4-digit PIN');
+                          }
+                          store.addStaff(n, p);
+                          newStaffNameCtrl.clear();
+                          newStaffPinCtrl.clear();
+                          _toast('Staff added!');
+                        },
+                        child: const Text('+'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+
+          // Google Drive Cloud Sync
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('GOOGLE DRIVE (15 GB) CLOUD SYNC',
+                      style:
+                          TextStyle(fontSize: 12, fontWeight: FontWeight.w900)),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: cloudCtrl,
+                    decoration: const InputDecoration(
+                        labelText: 'Apps Script Web App URL',
+                        border: OutlineInputBorder()),
+                  ),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: () {
+                        store.setCloudUrl(cloudCtrl.text.trim());
+                        _toast('Cloud URL saved & synced!');
+                      },
+                      child: const Text('Save & Push Cloud'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+
+          // Live Staff Edit Audit Log
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('LIVE STAFF EDIT & ACTIVITY LOG',
+                      style:
+                          TextStyle(fontSize: 12, fontWeight: FontWeight.w900)),
+                  const SizedBox(height: 8),
+                  if (store.activityLogs.isEmpty)
+                    const Text('No staff edits yet.',
+                        style: TextStyle(color: Colors.grey))
+                  else
+                    ...store.activityLogs.take(35).map((l) => Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('${l.actor} • ${l.action} • ${l.time}',
+                                  style: const TextStyle(
+                                      fontSize: 10, color: Colors.grey)),
+                              Text(l.detail,
+                                  style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600)),
+                            ],
+                          ),
+                        )),
                 ],
               ),
             ),
           ),
         ],
-        const SizedBox(height: 12),
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-          child: Text('Live Staff Activity Log',
-              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),
-        ),
-        if (store.activityLogs.isEmpty)
-          const Card(
-            child: Padding(
-              padding: EdgeInsets.all(20),
-              child: Text('No activity recorded yet.'),
-            ),
-          )
-        else
-          ...store.activityLogs.map((log) => Card(
-                child: ListTile(
-                  dense: true,
-                  title: Text('${log.actorName} • ${log.actionType}',
-                      style: const TextStyle(
-                          fontWeight: FontWeight.bold, fontSize: 12)),
-                  subtitle: Text(log.summary),
-                  trailing: Text(log.timeFormatted,
-                      style: const TextStyle(fontSize: 10, color: Colors.grey)),
-                ),
-              )),
-      ],
-    );
-  }
-
-  Widget _kpi(String label, String val, Color color) {
-    return Column(
-      children: [
-        Text(label, style: const TextStyle(color: Colors.grey, fontSize: 11)),
-        const SizedBox(height: 4),
-        Text(val,
-            style: TextStyle(
-                color: color, fontWeight: FontWeight.w900, fontSize: 17)),
-      ],
+      ),
     );
   }
 }
