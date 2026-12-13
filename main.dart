@@ -388,6 +388,7 @@ class PurchaseEntry {
 
 class SaleReturnEntry {
   String id;
+  String invoiceNo;
   String customerName;
   String customerPhone;
   String tileId;
@@ -400,6 +401,7 @@ class SaleReturnEntry {
 
   SaleReturnEntry({
     required this.id,
+    this.invoiceNo = '',
     required this.customerName,
     this.customerPhone = '',
     required this.tileId,
@@ -413,6 +415,7 @@ class SaleReturnEntry {
 
   Map<String, dynamic> toJson() => {
         'id': id,
+        'invoiceNo': invoiceNo,
         'customerName': customerName,
         'customerPhone': customerPhone,
         'tileId': tileId,
@@ -426,6 +429,7 @@ class SaleReturnEntry {
 
   factory SaleReturnEntry.fromJson(Map<String, dynamic> j) => SaleReturnEntry(
         id: j['id']?.toString() ?? 'RET',
+        invoiceNo: j['invoiceNo']?.toString() ?? '',
         customerName: j['customerName']?.toString() ?? 'Customer',
         customerPhone: j['customerPhone']?.toString() ?? '',
         tileId: j['tileId']?.toString() ?? '',
@@ -881,13 +885,17 @@ class ShowroomStore extends ChangeNotifier {
     }
 
     for (final q in quotes) {
+      final isCreditBill =
+          q.paymentMode == 'Credit / Udhaar' || q.khataBalance > 0;
+      if (!isCreditBill) continue;
+
       final c = ensure(q.customerName, q.customerPhone);
-      final paid = q.paymentMode == 'Credit / Udhaar' ? q.paidAmount : q.grandTotal;
+      final paid = max(0.0, q.grandTotal - q.khataBalance);
       c.billed += q.grandTotal;
       c.paid += paid;
       c.entries.add({
         'time': q.date,
-        'label': 'Invoice ${q.id} (${q.paymentMode})',
+        'label': 'Invoice ${q.id} (Credit)',
         'amount': q.grandTotal,
       });
     }
@@ -898,7 +906,8 @@ class ShowroomStore extends ChangeNotifier {
       c.returned += r.totalAmount;
       c.entries.add({
         'time': r.date,
-        'label': 'Return ${r.id} (${r.itemName} ×${r.qty})',
+        'label':
+            'Return ${r.id}${r.invoiceNo.isNotEmpty ? ' [${r.invoiceNo}]' : ''} (${r.itemName} ×${r.qty})',
         'amount': -r.totalAmount,
       });
     }
@@ -1176,6 +1185,7 @@ class ShowroomStore extends ChangeNotifier {
   }
 
   void addSaleReturn({
+    String invoiceNo = '',
     required String customerName,
     required String customerPhone,
     required TileItem tile,
@@ -1187,6 +1197,7 @@ class ShowroomStore extends ChangeNotifier {
     final totalAmount = qty * rate;
     final entry = SaleReturnEntry(
       id: 'RET-${DateTime.now().millisecondsSinceEpoch}',
+      invoiceNo: invoiceNo.trim(),
       customerName: customerName.trim(),
       customerPhone: customerPhone.trim(),
       tileId: tile.id,
@@ -1199,7 +1210,7 @@ class ShowroomStore extends ChangeNotifier {
     );
     returns.insert(0, entry);
     logActivity('SALE_RETURN',
-        'Return ${entry.id} by ${entry.customerName}: +$qty ${tile.name} (${formatINR(totalAmount)} via $adjustMode)');
+        'Return ${entry.id}${invoiceNo.trim().isNotEmpty ? ' [Bill ${invoiceNo.trim()}]' : ''} by ${entry.customerName}: +$qty ${tile.name} (${formatINR(totalAmount)} via $adjustMode)');
   }
 
   void recordKhataJama({
@@ -3163,7 +3174,7 @@ class _BillingTabState extends State<BillingTab> {
 }
 
 /// ============================================================================
-/// TAB 4: BOOKS (SALE BOOK, MULTI-PURCHASE, RETURN, KHATA, STOCK STATUS)
+/// TAB 4: BOOKS (SEARCH + SALE, MULTI-PURCHASE, RETURN W/ INVOICE NO., KHATA, STOCK)
 /// ============================================================================
 
 class BooksTab extends StatefulWidget {
@@ -3175,6 +3186,8 @@ class BooksTab extends StatefulWidget {
 }
 
 class _BooksTabState extends State<BooksTab> {
+  String bookSearch = '';
+
   final supplierCtrl = TextEditingController();
   final invNoCtrl = TextEditingController();
   final boxesCtrl = TextEditingController(text: '20');
@@ -3183,23 +3196,77 @@ class _BooksTabState extends State<BooksTab> {
   String? selectedPurTileId;
   final List<PurchaseLineItem> draftPurchaseItems = [];
 
+  final retInvNoCtrl = TextEditingController();
   final retCustNameCtrl = TextEditingController();
   final retCustPhoneCtrl = TextEditingController();
   final retQtyCtrl = TextEditingController(text: '1');
   final retRateCtrl = TextEditingController(text: '0');
   String retAdjustMode = 'Khata Credit';
+  String? selectedRetInvoiceId;
   String? selectedRetTileId;
 
   @override
   Widget build(BuildContext context) {
     final store = widget.store;
-    final khataList = store.getKhataSummaryMap().values.toList()
+    final qSearch = bookSearch.trim().toLowerCase();
+
+    final filteredQuotes = store.quotes.where((q) {
+      if (qSearch.isEmpty) return true;
+      return q.id.toLowerCase().contains(qSearch) ||
+          q.customerName.toLowerCase().contains(qSearch) ||
+          q.customerPhone.toLowerCase().contains(qSearch) ||
+          q.paymentMode.toLowerCase().contains(qSearch) ||
+          q.items.any((i) => i.name.toLowerCase().contains(qSearch));
+    }).toList();
+
+    final filteredPurchases = store.purchases.where((p) {
+      if (qSearch.isEmpty) return true;
+      return p.supplier.toLowerCase().contains(qSearch) ||
+          p.invNo.toLowerCase().contains(qSearch) ||
+          p.summaryText.toLowerCase().contains(qSearch);
+    }).toList();
+
+    final filteredReturns = store.returns.where((r) {
+      if (qSearch.isEmpty) return true;
+      return r.invoiceNo.toLowerCase().contains(qSearch) ||
+          r.customerName.toLowerCase().contains(qSearch) ||
+          r.customerPhone.toLowerCase().contains(qSearch) ||
+          r.itemName.toLowerCase().contains(qSearch);
+    }).toList();
+
+    final khataList = (store.getKhataSummaryMap().values.where((c) {
+      if (qSearch.isEmpty) return true;
+      return c.name.toLowerCase().contains(qSearch) ||
+          c.phone.toLowerCase().contains(qSearch);
+    }).toList())
       ..sort((a, b) => b.balance.compareTo(a.balance));
+
+    final filteredStock = store.tiles.where((t) {
+      if (qSearch.isEmpty) return true;
+      return t.name.toLowerCase().contains(qSearch) ||
+          t.category.toLowerCase().contains(qSearch) ||
+          t.size.toLowerCase().contains(qSearch) ||
+          t.color.toLowerCase().contains(qSearch);
+    }).toList();
 
     return DefaultTabController(
       length: 5,
       child: Column(
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+            child: TextField(
+              onChanged: (v) => setState(() => bookSearch = v),
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search, size: 20),
+                hintText:
+                    'Search invoice no., customer, phone, supplier, item...',
+                isDense: true,
+                border:
+                    OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+            ),
+          ),
           const TabBar(
             isScrollable: true,
             tabs: [
@@ -3214,13 +3281,13 @@ class _BooksTabState extends State<BooksTab> {
             child: TabBarView(
               children: [
                 // 1. Sale Book
-                store.quotes.isEmpty
-                    ? const Center(child: Text('No invoices recorded yet.'))
+                filteredQuotes.isEmpty
+                    ? const Center(child: Text('No matching invoices found.'))
                     : ListView.builder(
                         padding: const EdgeInsets.all(12),
-                        itemCount: store.quotes.length,
+                        itemCount: filteredQuotes.length,
                         itemBuilder: (ctx, i) {
-                          final q = store.quotes[i];
+                          final q = filteredQuotes[i];
                           return Card(
                             margin: const EdgeInsets.only(bottom: 8),
                             child: ListTile(
@@ -3422,7 +3489,7 @@ class _BooksTabState extends State<BooksTab> {
                         ),
                       ),
                       const SizedBox(height: 10),
-                      ...store.purchases.map((p) => Card(
+                      ...filteredPurchases.map((p) => Card(
                             child: ListTile(
                               title: Text('${p.supplier} (Inv: ${p.invNo})',
                                   style: const TextStyle(
@@ -3437,7 +3504,7 @@ class _BooksTabState extends State<BooksTab> {
                   ),
                 ),
 
-                // 3. Sale Return
+                // 3. Sale Return (With Invoice No.)
                 SingleChildScrollView(
                   padding: const EdgeInsets.all(12),
                   child: Column(
@@ -3447,6 +3514,54 @@ class _BooksTabState extends State<BooksTab> {
                           padding: const EdgeInsets.all(12),
                           child: Column(
                             children: [
+                              DropdownButtonFormField<String?>(
+                                value: store.quotes
+                                        .any((q) => q.id == selectedRetInvoiceId)
+                                    ? selectedRetInvoiceId
+                                    : null,
+                                decoration: const InputDecoration(
+                                    labelText:
+                                        'Select Sale Invoice (Optional)',
+                                    border: OutlineInputBorder()),
+                                items: [
+                                  const DropdownMenuItem<String?>(
+                                      value: null,
+                                      child: Text('-- Manual Invoice No. --')),
+                                  ...store.quotes.map((q) =>
+                                      DropdownMenuItem<String?>(
+                                          value: q.id,
+                                          child: Text(
+                                              '${q.id} — ${q.customerName} (${formatINR(q.grandTotal)})'))),
+                                ],
+                                onChanged: (invId) {
+                                  setState(() {
+                                    selectedRetInvoiceId = invId;
+                                    if (invId != null) {
+                                      retInvNoCtrl.text = invId;
+                                      final bill = store.quotes
+                                          .firstWhere((q) => q.id == invId);
+                                      if (retCustNameCtrl.text.trim().isEmpty) {
+                                        retCustNameCtrl.text = bill.customerName;
+                                      }
+                                      if (retCustPhoneCtrl.text
+                                          .trim()
+                                          .isEmpty) {
+                                        retCustPhoneCtrl.text =
+                                            bill.customerPhone;
+                                      }
+                                    }
+                                  });
+                                },
+                              ),
+                              const SizedBox(height: 8),
+                              TextField(
+                                controller: retInvNoCtrl,
+                                decoration: const InputDecoration(
+                                    labelText:
+                                        'Sale Invoice / Bill No. (e.g., INV-101)',
+                                    border: OutlineInputBorder()),
+                              ),
+                              const SizedBox(height: 8),
                               TextField(
                                 controller: retCustNameCtrl,
                                 decoration: const InputDecoration(
@@ -3550,6 +3665,7 @@ class _BooksTabState extends State<BooksTab> {
                                         double.tryParse(retRateCtrl.text) ??
                                             tile.effectiveBoxPrice);
                                     store.addSaleReturn(
+                                      invoiceNo: retInvNoCtrl.text.trim(),
                                       customerName: retCustNameCtrl.text.trim(),
                                       customerPhone:
                                           retCustPhoneCtrl.text.trim(),
@@ -3558,8 +3674,10 @@ class _BooksTabState extends State<BooksTab> {
                                       rate: r,
                                       adjustMode: retAdjustMode,
                                     );
+                                    retInvNoCtrl.clear();
                                     retCustNameCtrl.clear();
                                     retCustPhoneCtrl.clear();
+                                    setState(() => selectedRetInvoiceId = null);
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
                                           content: Text(
@@ -3575,10 +3693,10 @@ class _BooksTabState extends State<BooksTab> {
                         ),
                       ),
                       const SizedBox(height: 10),
-                      ...store.returns.map((r) => Card(
+                      ...filteredReturns.map((r) => Card(
                             child: ListTile(
                               title: Text(
-                                  '${r.customerName} — ${r.itemName} (+${r.qty})',
+                                  '${r.customerName}${r.invoiceNo.isNotEmpty ? ' • ${r.invoiceNo}' : ''} — ${r.itemName} (+${r.qty})',
                                   style: const TextStyle(
                                       fontWeight: FontWeight.bold)),
                               subtitle: Text('${r.adjustMode} • ${r.date}'),
@@ -3592,9 +3710,10 @@ class _BooksTabState extends State<BooksTab> {
                   ),
                 ),
 
-                // 4. Customer Khata (Credit / Udhaar)
+                // 4. Customer Khata (Credit / Udhaar Only)
                 khataList.isEmpty
-                    ? const Center(child: Text('No customer Khata records yet.'))
+                    ? const Center(
+                        child: Text('No credit customer Khata records found.'))
                     : ListView.builder(
                         padding: const EdgeInsets.all(12),
                         itemCount: khataList.length,
@@ -3770,40 +3889,45 @@ class _BooksTabState extends State<BooksTab> {
                       ),
 
                 // 5. Stock Status (Dedicated +/- screen)
-                ListView.builder(
-                  padding: const EdgeInsets.all(12),
-                  itemCount: store.tiles.length,
-                  itemBuilder: (ctx, i) {
-                    final t = store.tiles[i];
-                    return Card(
-                      child: ListTile(
-                        title: Text(t.name,
-                            style:
-                                const TextStyle(fontWeight: FontWeight.w800)),
-                        subtitle: Text('${t.category} • ${t.size} • ${t.color}'),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              icon: const Icon(Icons.remove_circle_outline),
-                              onPressed: () => store.adjustStock(t.id, -1),
+                filteredStock.isEmpty
+                    ? const Center(child: Text('No matching stock items found.'))
+                    : ListView.builder(
+                        padding: const EdgeInsets.all(12),
+                        itemCount: filteredStock.length,
+                        itemBuilder: (ctx, i) {
+                          final t = filteredStock[i];
+                          return Card(
+                            child: ListTile(
+                              title: Text(t.name,
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w800)),
+                              subtitle: Text(
+                                  '${t.category} • ${t.size} • ${t.color}'),
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    icon:
+                                        const Icon(Icons.remove_circle_outline),
+                                    onPressed: () =>
+                                        store.adjustStock(t.id, -1),
+                                  ),
+                                  Text('${t.stockBoxes}',
+                                      style: TextStyle(
+                                          fontWeight: FontWeight.w900,
+                                          color: t.stockBoxes < 15
+                                              ? Colors.red
+                                              : Colors.green)),
+                                  IconButton(
+                                    icon: const Icon(Icons.add_circle_outline),
+                                    onPressed: () => store.adjustStock(t.id, 1),
+                                  ),
+                                ],
+                              ),
                             ),
-                            Text('${t.stockBoxes}',
-                                style: TextStyle(
-                                    fontWeight: FontWeight.w900,
-                                    color: t.stockBoxes < 15
-                                        ? Colors.red
-                                        : Colors.green)),
-                            IconButton(
-                              icon: const Icon(Icons.add_circle_outline),
-                              onPressed: () => store.adjustStock(t.id, 1),
-                            ),
-                          ],
-                        ),
+                          );
+                        },
                       ),
-                    );
-                  },
-                ),
               ],
             ),
           ),
