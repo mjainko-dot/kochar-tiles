@@ -45,9 +45,10 @@ Color parseHexColor(String? hex, {Color fallback = const Color(0xFFF5F0DC)}) {
 }
 
 String colorToHex(Color c) {
-  final r = c.red.toRadixString(16).padLeft(2, '0');
-  final g = c.green.toRadixString(16).padLeft(2, '0');
-  final b = c.blue.toRadixString(16).padLeft(2, '0');
+  final argb = c.toARGB32();
+  final r = ((argb >> 16) & 0xFF).toRadixString(16).padLeft(2, '0');
+  final g = ((argb >> 8) & 0xFF).toRadixString(16).padLeft(2, '0');
+  final b = (argb & 0xFF).toRadixString(16).padLeft(2, '0');
   return '#${(r + g + b).toUpperCase()}';
 }
 
@@ -2469,10 +2470,10 @@ class _CalculatorTabState extends State<CalculatorTab> {
     }
 
     final boxes = totalSqft > 0 ? (totalSqft / sqftBox).ceil() : 0;
-    final linked = widget.store.tiles
-        .where((t) => t.id == linkedTileId)
-        .cast<TileItem?>()
-        .firstOrNull;
+    final linkedMatches =
+        widget.store.tiles.where((t) => t.id == linkedTileId).toList();
+    final TileItem? linked =
+        linkedMatches.isEmpty ? null : linkedMatches.first;
     final estCost = linked != null ? boxes * sqftBox * linked.pricePerSqft : 0;
 
     return SingleChildScrollView(
