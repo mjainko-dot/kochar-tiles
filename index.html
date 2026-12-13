@@ -2133,16 +2133,27 @@ const DEFAULT_DRIVE_URL = 'https://script.google.com/macros/s/AKfycbzbYlXilZktZl
         pullStateFromCloud: pullStateFromCloud
       });
 
-      // ---------- BOOTSTRAP ----------
-      registerInlineManifest();
-      loadLocalState();
-      if (!state.shopProfile || !state.shopProfile.name) {
-        showScreen('setup');
-      } else {
+  // ---------- BOOTSTRAP ----------
+registerInlineManifest();
+loadLocalState();
+if (!state.shopProfile || !state.shopProfile.name) {
+  showScreen('setup');
+  if (state.driveUrl) {
+    pullStateFromCloud(true).then(() => {
+      if (state.shopProfile && state.shopProfile.name) {
         document.getElementById('login-firm-name').textContent = state.shopProfile.name;
         showScreen('login');
       }
-    })();
+    }).catch(() => {});
+  }
+} else {
+  document.getElementById('login-firm-name').textContent = state.shopProfile.name;
+  showScreen('login');
+  if (state.driveUrl) {
+    pullStateFromCloud(true).catch(() => {});
+  }
+}
+})();
   </script>
 </body>
 </html>
