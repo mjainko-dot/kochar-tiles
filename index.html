@@ -571,4 +571,2039 @@
             </div>
             <div class="grid grid-cols-3 gap-2">
               <select id="ret-tile" onchange="onReturnTileChange()"
-                class="col-span-2 px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-20
+                class="col-span-2 px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold"></select>
+              <input type="number" id="ret-qty" placeholder="Qty" min="1" value="1"
+                class="px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-center" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <input type="number" id="ret-rate" placeholder="Return Rate / Unit (₹)" min="0"
+                class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold" />
+              <select id="ret-adjust-mode"
+                class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold">
+                <option value="Khata Credit">Adjust in Customer Khata</option>
+                <option value="Cash Refund">Cash Refund Given</option>
+                <option value="UPI Refund">UPI Refund Given</option>
+              </select>
+            </div>
+            <button type="button" onclick="saveSaleReturn()"
+              class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold">
+              Save Return & Restock Inventory
+            </button>
+          </div>
+          <div id="returnbook-list" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Sub-tab 4: Customer Khata (Credit / Udhaar) -->
+        <div id="book-sub-khata" class="hidden space-y-3">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 flex items-center justify-between">
+            <div>
+              <div class="text-[10px] font-bold uppercase text-slate-400">Total Pending Khata (Udhaar)</div>
+              <div id="khata-total-pending" class="text-xl font-black text-rose-600 mt-0.5">₹0</div>
+            </div>
+            <span class="text-[11px] text-slate-500 font-semibold">Tap Jama to record payment</span>
+          </div>
+          <div id="customer-khata-list" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Sub-tab 5: Stock Status -->
+        <div id="book-sub-stock" class="hidden space-y-2.5">
+          <div class="text-xs text-slate-500 px-1">All manual stock adjustments are logged in the Owner Live Audit Trail.</div>
+          <div id="stock-status-list" class="space-y-2"></div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           TAB 5: OWNER LIVE DASHBOARD (OWNER ONLY)
+           ===================================================== -->
+      <section id="tab-owner" class="hidden space-y-4">
+        <div>
+          <h2 class="text-lg font-black">Owner Live Control</h2>
+          <p class="text-xs text-slate-500">Stock valuation, staff logins, audit trail, backup & cloud sync</p>
+        </div>
+
+        <!-- Summary Cards -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
+            <div class="text-[10px] font-bold uppercase text-slate-400">Total Stock Value</div>
+            <div id="owner-stat-stock-value" class="text-xl font-black text-amber-600 mt-1">₹0</div>
+            <div id="owner-stat-stock-boxes" class="text-[11px] font-bold text-slate-500 mt-0.5">0 Boxes / Units</div>
+          </div>
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
+            <div class="text-[10px] font-bold uppercase text-slate-400">Pending Khata</div>
+            <div id="owner-stat-khata" class="text-xl font-black text-rose-600 mt-1">₹0</div>
+            <div id="owner-stat-sales" class="text-[11px] font-bold text-emerald-600 mt-0.5">Sales: ₹0</div>
+          </div>
+        </div>
+
+        <!-- Firm Profile & GSTIN Settings -->
+        <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200 dark:border-slate-800 space-y-2.5">
+          <h3 class="text-xs font-black uppercase text-slate-500">Firm Profile & GSTIN Settings</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input type="text" id="owner-shop-name" placeholder="Firm / Showroom Name"
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold" />
+            <input type="text" id="owner-shop-gstin" placeholder="GSTIN (Optional - printed on invoice)"
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold uppercase" />
+            <input type="tel" id="owner-shop-phone" placeholder="Showroom Mobile / WhatsApp"
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold" />
+            <input type="text" id="owner-shop-address" placeholder="Showroom Address"
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold" />
+          </div>
+          <button type="button" onclick="saveFirmSettingsFromOwner()"
+            class="w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold">
+            Save Firm & GSTIN Details
+          </button>
+        </div>
+
+        <!-- Staff Logins & PINs (Add / Change / Remove) -->
+        <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200 dark:border-slate-800 space-y-3">
+          <h3 class="text-xs font-black uppercase text-slate-500">Staff Logins & PINs</h3>
+          <div id="owner-staff-list" class="space-y-2"></div>
+          <div class="flex gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <input type="text" id="new-staff-name" placeholder="Staff Name"
+              class="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold" />
+            <input type="password" id="new-staff-pin" maxlength="4" inputmode="numeric" placeholder="PIN"
+              class="w-20 px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-center text-xs font-black" />
+            <button type="button" onclick="addStaffMember()"
+              class="px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-amber-600 text-white text-xs font-extrabold">
+              + Add Staff
+            </button>
+          </div>
+        </div>
+
+        <!-- Change Owner PIN via OTP -->
+        <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200 dark:border-slate-800 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-xs font-black uppercase text-slate-500">Change Owner PIN via OTP</h3>
+            <button type="button" onclick="generateOwnerOtp()"
+              class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold">
+              Generate OTP
+            </button>
+          </div>
+          <div id="owner-otp-panel" class="hidden space-y-2.5">
+            <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 flex items-center justify-between gap-2">
+              <div class="text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                Offline Fallback OTP: <span id="owner-otp-display" class="font-black tracking-widest"></span>
+              </div>
+              <button type="button" onclick="sendOtpViaWhatsApp()"
+                class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-extrabold">
+                Send WhatsApp
+              </button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <input type="text" id="owner-otp-input" maxlength="6" inputmode="numeric" placeholder="Enter 6-Digit OTP"
+                class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold" />
+              <input type="password" id="owner-new-pin-input" maxlength="4" inputmode="numeric" placeholder="New 4-Digit PIN"
+                class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold" />
+            </div>
+            <button type="button" onclick="verifyOtpAndChangeOwnerPin()"
+              class="w-full py-2.5 rounded-xl bg-slate-900 dark:bg-amber-600 text-white text-xs font-extrabold">
+              Verify OTP & Update Owner PIN
+            </button>
+          </div>
+        </div>
+
+        <!-- Take Backup & Restore -->
+        <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200 dark:border-slate-800 space-y-2.5">
+          <h3 class="text-xs font-black uppercase text-slate-500">Take Backup & Restore</h3>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="downloadJsonBackup()"
+              class="py-2.5 rounded-xl bg-slate-900 dark:bg-slate-700 text-white text-xs font-extrabold">
+              Download JSON Backup
+            </button>
+            <label class="py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-center text-xs font-extrabold cursor-pointer">
+              Restore JSON File
+              <input type="file" accept=".json,application/json" onchange="restoreJsonBackup(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Google Drive Cloud Sync -->
+        <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200 dark:border-slate-800 space-y-2.5">
+          <h3 class="text-xs font-black uppercase text-slate-500">Google Drive (15 GB) Cloud Sync</h3>
+          <input type="url" id="owner-cloud-url" placeholder="https://script.google.com/macros/s/.../exec"
+            class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold" />
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="saveCloudConfigFromOwner()"
+              class="py-2.5 rounded-xl bg-amber-600 text-white text-xs font-extrabold">
+              Save & Push Cloud
+            </button>
+            <button type="button" onclick="pullStateFromCloud(true)"
+              class="py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-extrabold">
+              Pull from Cloud
+            </button>
+          </div>
+        </div>
+
+        <!-- Detailed Staff Edit Audit Trail -->
+        <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200 dark:border-slate-800 space-y-2.5">
+          <h3 class="text-xs font-black uppercase text-slate-500">Live Staff Edit & Activity Audit Trail</h3>
+          <div id="owner-audit-feed" class="space-y-2 max-h-96 overflow-y-auto pr-1"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800">
+      <div class="max-w-3xl mx-auto flex items-center justify-around py-1.5 px-1">
+        <button type="button" id="nav-catalog" onclick="switchTab('catalog')" class="flex-1 flex flex-col items-center py-1.5 rounded-xl text-amber-600">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" /></svg>
+          <span class="text-[10px] font-extrabold mt-0.5">Catalog</span>
+        </button>
+        <button type="button" id="nav-calculator" onclick="switchTab('calculator')" class="flex-1 flex flex-col items-center py-1.5 rounded-xl text-slate-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
+          <span class="text-[10px] font-extrabold mt-0.5">Calc</span>
+        </button>
+        <button type="button" id="nav-billing" onclick="switchTab('billing')" class="flex-1 flex flex-col items-center py-1.5 rounded-xl text-slate-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+          <span class="text-[10px] font-extrabold mt-0.5">Invoice</span>
+        </button>
+        <button type="button" id="nav-books" onclick="switchTab('books')" class="flex-1 flex flex-col items-center py-1.5 rounded-xl text-slate-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
+          <span class="text-[10px] font-extrabold mt-0.5">Books</span>
+        </button>
+        <button type="button" id="nav-owner" onclick="switchTab('owner')" class="hidden flex-1 flex flex-col items-center py-1.5 rounded-xl text-slate-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
+          <span class="text-[10px] font-extrabold mt-0.5">Owner</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 1: ADD / EDIT ITEM (TILES, MARBLE, STONE, ADHESIVE + DELETE)
+       ===================================================================== -->
+  <div id="tile-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full sm:max-w-lg bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl p-5 max-h-[92vh] overflow-y-auto space-y-3.5 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 id="tile-modal-title" class="text-base font-black">Add New Item</h3>
+        <button type="button" onclick="closeTileModal()" class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 font-bold text-xs px-2.5">✕</button>
+      </div>
+      <input type="hidden" id="tm-id" />
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Item / Design Name *</label>
+          <input type="text" id="tm-name" placeholder="e.g., Statuario Gold / Makrana / Tile Adhesive 20kg"
+            class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Category</label>
+            <select id="tm-category" onchange="onTileCategoryChange()"
+              class="w-full px-3 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold">
+              <option>Vitrified</option><option>Floor</option><option>Wall</option>
+              <option>Bathroom</option><option>Kitchen</option><option>Outdoor</option><option>Parking</option>
+              <option>Marble</option><option>Stone</option><option>Tile Adhesive</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Finish / Grade</label>
+            <select id="tm-finish" class="w-full px-3 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold">
+              <option>Glossy</option><option>Matte</option><option>Satin</option><option>Rustic</option>
+              <option>Sugar</option><option>Mirror Polish</option><option>Natural</option><option>Polymer Bag</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Size Preset + Custom -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Size / Pack</label>
+            <select id="tm-size-preset" onchange="onTileSizePresetChange()"
+              class="w-full px-3 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold">
+              <option value="2x4 ft|16|Boxes">2×4 ft (16 sqft/bx)</option>
+              <option value="2x2 ft|16|Boxes">2×2 ft (16 sqft/bx)</option>
+              <option value="1x1.5 ft|9|Boxes">1×1.5 ft (9 sqft/bx)</option>
+              <option value="1x1 ft|10|Boxes">1×1 ft (10 sqft/bx)</option>
+              <option value="4x4 ft|32|Boxes">4×4 ft (32 sqft/bx)</option>
+              <option value="Slab (Sq.Ft)|1|Sq.Ft">Marble / Stone (Sq.Ft)</option>
+              <option value="20 kg Bag|40|Bags">Adhesive 20kg Bag</option>
+              <option value="30 kg Bag|60|Bags">Adhesive 30kg Bag</option>
+              <option value="custom">Custom Size...</option>
+            </select>
+          </div>
+          <div>
+            <label id="tm-sqft-label" class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Sq.Ft / Unit</label>
+            <input type="number" id="tm-sqft" value="16" min="0.1" step="0.1" oninput="syncDualPrice('sqft')"
+              class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold" />
+          </div>
+        </div>
+        <div id="tm-custom-size-wrap" class="hidden">
+          <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Custom Size / Unit Label</label>
+          <input type="text" id="tm-custom-size" placeholder="e.g., 800x1600 mm or 25kg Bag"
+            class="w-full px-3.5 py-2 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold" />
+        </div>
+
+        <!-- Dual Pricing (Auto-Synced) -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Rate / Sq.Ft (₹)</label>
+            <input type="number" id="tm-rate-sqft" value="55" min="0" step="0.5" oninput="syncDualPrice('sqft')"
+              class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold" />
+          </div>
+          <div>
+            <label id="tm-rate-unit-label" class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Rate / Box or Bag (₹)</label>
+            <input type="number" id="tm-rate-box" value="880" min="0" step="1" oninput="syncDualPrice('box')"
+              class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold" />
+          </div>
+        </div>
+
+        <!-- Colour Wheel Picker + Quick Swatches -->
+        <div class="space-y-2 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+          <label class="block text-[11px] font-bold text-slate-500 uppercase">Colour / Shade Picker</label>
+          <div class="flex items-center gap-2">
+            <input type="color" id="tm-color-hex" value="#F5F0DC" oninput="onColorWheelInput()"
+              class="w-11 h-10 rounded-xl cursor-pointer border border-slate-300 dark:border-slate-600 bg-transparent p-0.5 shrink-0" />
+            <input type="text" id="tm-color-name" value="Ivory" placeholder="Colour / Shade Name"
+              class="flex-1 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold" />
+          </div>
+          <div id="tm-color-swatches" class="flex flex-wrap gap-1.5 pt-1"></div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Opening / Current Stock (Boxes / Bags / Sq.Ft)</label>
+          <input type="number" id="tm-stock" value="50" min="0"
+            class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold" />
+        </div>
+      </div>
+
+      <div class="flex gap-2 pt-1">
+        <button type="button" id="tm-delete-btn" onclick="deleteTileFromModal()"
+          class="hidden px-4 py-3 rounded-2xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 hover:bg-rose-100 font-extrabold text-xs">
+          Delete
+        </button>
+        <button type="button" onclick="saveTileFromModal()"
+          class="flex-1 py-3 rounded-2xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-sm">
+          Save Item
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 2: HALF-A4 INVOICE PREVIEW (VIEW, PRINT / PDF, WHATSAPP)
+       ===================================================================== -->
+  <div id="invoice-preview-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full sm:max-w-xl bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl p-5 max-h-[92vh] flex flex-col gap-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-black">Invoice Preview (Half-A4)</h3>
+          <p class="text-[11px] text-slate-500">Ready to View, Print Half-A4 / PDF or Share on WhatsApp</p>
+        </div>
+        <button type="button" onclick="closeBillPreviewModal()" class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 font-bold text-xs px-2.5">✕</button>
+      </div>
+      <div id="invoice-preview-body" class="flex-1 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-3 text-slate-900"></div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" onclick="printPreviewedBill()"
+          class="py-3 rounded-2xl bg-slate-900 text-white font-extrabold text-xs">
+          Print Half-A4 / PDF
+        </button>
+        <button type="button" onclick="sharePreviewedBillWhatsApp()"
+          class="py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs">
+          Share on WhatsApp
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 3: CHANGE STAFF PIN MODAL
+       ===================================================================== -->
+  <div id="staff-pin-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-xs bg-white dark:bg-slate-900 rounded-3xl p-5 space-y-3.5 shadow-2xl">
+      <h3 id="staff-pin-modal-title" class="text-sm font-black">Change Staff PIN</h3>
+      <input type="hidden" id="staff-pin-target-id" />
+      <input type="password" id="staff-pin-new-val" maxlength="4" inputmode="numeric" placeholder="New 4-Digit PIN"
+        class="w-full py-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-center text-xl font-black tracking-widest" />
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" onclick="closeStaffPinModal()" class="py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-extrabold">Cancel</button>
+        <button type="button" onclick="confirmChangeStaffPin()" class="py-2.5 rounded-xl bg-amber-600 text-white text-xs font-extrabold">Save PIN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 4: RECORD KHATA PAYMENT (JAMA)
+       ===================================================================== -->
+  <div id="khata-pay-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-xs bg-white dark:bg-slate-900 rounded-3xl p-5 space-y-3 shadow-2xl">
+      <h3 id="khata-pay-title" class="text-sm font-black">Record Jama / Payment</h3>
+      <div id="khata-pay-pending-info" class="text-xs font-bold text-rose-600">Pending: ₹0</div>
+      <input type="hidden" id="khata-pay-cust-key" />
+      <input type="number" id="khata-pay-amount" min="1" step="1" placeholder="Amount Received (₹)"
+        class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-black" />
+      <select id="khata-pay-mode"
+        class="w-full px-3 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold">
+        <option value="Cash">Cash</option>
+        <option value="UPI / Online">UPI / Online</option>
+        <option value="Bank Transfer">Bank Transfer</option>
+        <option value="Cheque">Cheque</option>
+      </select>
+      <input type="text" id="khata-pay-note" placeholder="Note / Ref (Optional)"
+        class="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold" />
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button type="button" onclick="closeKhataPayModal()" class="py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-extrabold">Cancel</button>
+        <button type="button" onclick="confirmKhataPayment()" class="py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">Save Jama</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       APPLICATION LOGIC (SELF-CONTAINED, ZERO EXTERNAL DEPENDENCIES)
+       ===================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // ---------- CONSTANTS & PRESETS ----------
+      const STORAGE_KEY = 'tilepro_india_pwa_v2';
+      const DEFAULT_DRIVE_URL = 'https://script.google.com/macros/s/AKfycbzbYlXilZktZl4r_6eD7q6vRQjhga_y_u-34vXbFCacjMPk9fw7wPdU6n63wl_LNCsk/exec';
+      const CATEGORIES = ['All', 'Vitrified', 'Floor', 'Wall', 'Bathroom', 'Kitchen', 'Outdoor', 'Parking', 'Marble', 'Stone', 'Tile Adhesive'];
+      const COLOR_PRESETS = [
+        { name: 'White', hex: '#FFFFFF' },
+        { name: 'Ivory', hex: '#F5F0DC' },
+        { name: 'Beige', hex: '#D8C3A5' },
+        { name: 'Light Grey', hex: '#94A3B8' },
+        { name: 'Charcoal', hex: '#1E293B' },
+        { name: 'Wood Brown', hex: '#8B5A2B' },
+        { name: 'Gold Vein', hex: '#F59E0B' },
+        { name: 'Blue', hex: '#0EA5E9' },
+        { name: 'Terracotta', hex: '#C2410C' }
+      ];
+
+      // ---------- APP STATE ----------
+      let state = {
+        shopProfile: null,
+        cloudUrl: DEFAULT_DRIVE_URL,
+        tiles: [],
+        quotes: [],
+        purchases: [],
+        returns: [],
+        khataPayments: [],
+        staffList: [],
+        activityLogs: []
+      };
+
+      let currentUser = null; // { name, role: 'owner'|'staff' }
+      let loginRole = 'staff';
+      let selectedCategory = 'All';
+      let activeBookSubtab = 'sales';
+      let calcAreaMode = 'dims'; // 'dims' | 'sqft'
+      let billItems = [];
+      let purchaseDraftItems = [];
+      let previewedBill = null;
+      let generatedOwnerOtp = null;
+      let calcLastResult = { boxes: 0, sqftPerBox: 16, rateBox: 0, rateSqft: 0, tileId: '', name: '', size: '' };
+
+      // ---------- UTILITIES ----------
+      function formatINR(num) {
+        const val = Math.round(Number(num) || 0);
+        return '₹' + val.toLocaleString('en-IN');
+      }
+
+      function nowStamp() {
+        return new Date().toLocaleString('en-IN', {
+          day: '2-digit', month: 'short', year: 'numeric',
+          hour: '2-digit', minute: '2-digit'
+        });
+      }
+
+      function escHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function customerKey(name, phone) {
+        const cleanPhone = String(phone || '').replace(/\D/g, '');
+        if (cleanPhone.length >= 6) return 'ph:' + cleanPhone;
+        return 'nm:' + String(name || 'Walk-in Customer').trim().toLowerCase();
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const box = document.getElementById('toast-box');
+        const txt = document.getElementById('toast-text');
+        if (!box || !txt) return;
+        txt.textContent = msg;
+        box.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          box.classList.add('hidden');
+        }, 2800);
+      }
+
+      function seedDefaultData() {
+        state.tiles = [
+          { id: 'tile-1', name: 'Statuario Royale Gold', category: 'Vitrified', size: '2x4 ft', finish: 'Glossy', color: 'White', colorHex: '#F8FAFC', sqftPerBox: 16, pricePerSqft: 68, pricePerBox: 1088, stockBoxes: 85 },
+          { id: 'tile-2', name: 'Kajaria Crema Marfil', category: 'Floor', size: '2x2 ft', finish: 'Glossy', color: 'Ivory', colorHex: '#F5F0DC', sqftPerBox: 16, pricePerSqft: 44, pricePerBox: 704, stockBoxes: 140 },
+          { id: 'tile-3', name: 'Nordic Slate Charcoal', category: 'Bathroom', size: '1x1.5 ft', finish: 'Matte', color: 'Charcoal', colorHex: '#1E293B', sqftPerBox: 9, pricePerSqft: 42, pricePerBox: 378, stockBoxes: 12 },
+          { id: 'tile-4', name: 'Burma Teak Wood Plank', category: 'Floor', size: '2x4 ft', finish: 'Satin', color: 'Wood Brown', colorHex: '#8B5A2B', sqftPerBox: 16, pricePerSqft: 74, pricePerBox: 1184, stockBoxes: 48 },
+          { id: 'tile-5', name: 'Heavy Duty Cobble Stone', category: 'Stone', size: '1x1 ft', finish: 'Natural', color: 'Terracotta', colorHex: '#C2410C', sqftPerBox: 10, pricePerSqft: 38, pricePerBox: 380, stockBoxes: 210 },
+          { id: 'tile-6', name: 'Italian Statuario Slab', category: 'Marble', size: 'Slab (Sq.Ft)', finish: 'Mirror Polish', color: 'White', colorHex: '#F1F5F9', sqftPerBox: 1, pricePerSqft: 145, pricePerBox: 145, stockBoxes: 320 },
+          { id: 'tile-7', name: 'Polymer Tile Adhesive', category: 'Tile Adhesive', size: '20 kg Bag', finish: 'Polymer Bag', color: 'Light Grey', colorHex: '#94A3B8', sqftPerBox: 40, pricePerSqft: 16, pricePerBox: 420, stockBoxes: 65 }
+        ];
+        state.staffList = [
+          { id: 'staff-1', name: 'Ramesh (Counter 1)', pin: '1111' },
+          { id: 'staff-2', name: 'Suresh (Godown)', pin: '2222' }
+        ];
+      }
+
+      function loadLocalState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              state = Object.assign(state, parsed);
+              if (!Array.isArray(state.tiles)) state.tiles = [];
+              if (!Array.isArray(state.quotes)) state.quotes = [];
+              if (!Array.isArray(state.purchases)) state.purchases = [];
+              if (!Array.isArray(state.returns)) state.returns = [];
+              if (!Array.isArray(state.khataPayments)) state.khataPayments = [];
+              if (!Array.isArray(state.staffList)) state.staffList = [];
+              if (!Array.isArray(state.activityLogs)) state.activityLogs = [];
+              if (!state.cloudUrl) state.cloudUrl = DEFAULT_DRIVE_URL;
+              return;
+            }
+          }
+        } catch (e) {
+          console.error('Load state error:', e);
+        }
+        seedDefaultData();
+        if (!state.cloudUrl) state.cloudUrl = DEFAULT_DRIVE_URL;
+      }
+
+      function saveLocalState(pushCloud) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          console.error('Save state error:', e);
+        }
+        if (pushCloud && state.cloudUrl) {
+          pushStateToCloud();
+        }
+      }
+
+      function logActivity(action, detail) {
+        state.activityLogs.unshift({
+          id: 'log-' + Date.now(),
+          actor: currentUser ? currentUser.name : 'System',
+          role: currentUser ? currentUser.role : 'system',
+          action: action,
+          detail: detail,
+          time: nowStamp()
+        });
+        if (state.activityLogs.length > 150) state.activityLogs.length = 150;
+        saveLocalState(true);
+      }
+
+      // ---------- GOOGLE DRIVE CLOUD SYNC ----------
+      function updateCloudBadge(connected) {
+        const el = document.getElementById('header-cloud-status');
+        if (!el) return;
+        if (!state.cloudUrl) {
+          el.textContent = 'Offline Local';
+          el.className = 'font-semibold text-slate-400';
+        } else if (connected) {
+          el.textContent = 'Google Drive Synced';
+          el.className = 'font-bold text-emerald-600';
+        } else {
+          el.textContent = 'Cloud Configured';
+          el.className = 'font-semibold text-amber-600';
+        }
+      }
+
+      async function pushStateToCloud() {
+        if (!state.cloudUrl) return false;
+        try {
+          await fetch(state.cloudUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              shopProfile: state.shopProfile,
+              tiles: state.tiles,
+              quotes: state.quotes,
+              purchases: state.purchases,
+              returns: state.returns,
+              khataPayments: state.khataPayments,
+              staffList: state.staffList,
+              activityLogs: state.activityLogs,
+              updatedAt: Date.now()
+            })
+          });
+          updateCloudBadge(true);
+          return true;
+        } catch (e) {
+          updateCloudBadge(false);
+          return false;
+        }
+      }
+
+      async function pullStateFromCloud(notify) {
+        if (!state.cloudUrl) {
+          if (notify) showToast('Set Google Drive URL in Owner tab first');
+          return false;
+        }
+        try {
+          const sep = state.cloudUrl.indexOf('?') >= 0 ? '&' : '?';
+          const res = await fetch(state.cloudUrl + sep + 'action=get');
+          const data = await res.json();
+          if (data && typeof data === 'object' && Object.keys(data).length > 0 && !data.error) {
+            if (data.shopProfile) state.shopProfile = data.shopProfile;
+            if (Array.isArray(data.tiles)) state.tiles = data.tiles;
+            if (Array.isArray(data.quotes)) state.quotes = data.quotes;
+            if (Array.isArray(data.purchases)) state.purchases = data.purchases;
+            if (Array.isArray(data.returns)) state.returns = data.returns;
+            if (Array.isArray(data.khataPayments)) state.khataPayments = data.khataPayments;
+            if (Array.isArray(data.staffList)) state.staffList = data.staffList;
+            if (Array.isArray(data.activityLogs)) state.activityLogs = data.activityLogs;
+            saveLocalState(false);
+            updateCloudBadge(true);
+            refreshAllViews();
+            if (notify) showToast('Synced from Google Drive!');
+            return true;
+          }
+          if (notify) showToast('Cloud file is empty or invalid');
+          return false;
+        } catch (e) {
+          updateCloudBadge(false);
+          if (notify) showToast('Could not reach Google Drive URL');
+          return false;
+        }
+      }
+
+      // ---------- SCREEN ROUTING ----------
+      function showScreen(name) {
+        document.getElementById('screen-setup').classList.toggle('hidden', name !== 'setup');
+        document.getElementById('screen-login').classList.toggle('hidden', name !== 'login');
+        document.getElementById('screen-app').classList.toggle('hidden', name !== 'app');
+      }
+
+      function completeFirmSetup() {
+        const name = (document.getElementById('setup-firm-name').value || '').trim();
+        const gstin = (document.getElementById('setup-gstin').value || '').trim().toUpperCase();
+        const phone = (document.getElementById('setup-phone').value || '').trim();
+        const address = (document.getElementById('setup-address').value || '').trim();
+        const pin = (document.getElementById('setup-pin').value || '').trim();
+        const confirmPin = (document.getElementById('setup-pin-confirm').value || '').trim();
+        const cloudUrl = (document.getElementById('setup-cloud-url').value || '').trim();
+
+        if (!name) return showToast('Enter Firm / Showroom Name');
+        if (!/^\d{4}$/.test(pin)) return showToast('Enter a valid 4-digit Owner PIN');
+        if (pin !== confirmPin) return showToast('Owner PINs do not match');
+
+        state.shopProfile = { name: name, gstin: gstin, phone: phone, address: address, ownerPin: pin };
+        if (cloudUrl) state.cloudUrl = cloudUrl;
+        saveLocalState(true);
+        document.getElementById('login-firm-name').textContent = name;
+        showScreen('login');
+        showToast('Firm created! Unlock with your PIN.');
+      }
+
+      async function syncExistingFirmFromCloud() {
+        const url = (document.getElementById('setup-cloud-url').value || '').trim() || DEFAULT_DRIVE_URL;
+        const btn = document.getElementById('btn-sync-existing-firm');
+        btn.textContent = 'Syncing from Cloud...';
+        state.cloudUrl = url;
+        const ok = await pullStateFromCloud(false);
+        btn.textContent = 'Already created on another phone? Sync Existing Firm from Cloud';
+        if (ok && state.shopProfile && state.shopProfile.name) {
+          document.getElementById('login-firm-name').textContent = state.shopProfile.name;
+          showScreen('login');
+          showToast('Firm synced! Enter your PIN to login.');
+        } else {
+          showToast('No existing firm found at that Cloud URL');
+        }
+      }
+
+      // ---------- LOGIN LOGIC ----------
+      function selectLoginRole(role) {
+        loginRole = role;
+        const staffBtn = document.getElementById('role-btn-staff');
+        const ownerBtn = document.getElementById('role-btn-owner');
+        if (role === 'staff') {
+          staffBtn.className = 'py-2.5 rounded-xl text-xs font-extrabold transition bg-white dark:bg-slate-700 shadow text-amber-600';
+          ownerBtn.className = 'py-2.5 rounded-xl text-xs font-extrabold transition text-slate-500';
+        } else {
+          ownerBtn.className = 'py-2.5 rounded-xl text-xs font-extrabold transition bg-white dark:bg-slate-700 shadow text-amber-600';
+          staffBtn.className = 'py-2.5 rounded-xl text-xs font-extrabold transition text-slate-500';
+        }
+        clearPinKey();
+      }
+
+      function tapPinKey(digit) {
+        const inp = document.getElementById('login-pin-input');
+        if (inp.value.length < 4) inp.value += digit;
+      }
+
+      function clearPinKey() {
+        document.getElementById('login-pin-input').value = '';
+      }
+
+      function backspacePinKey() {
+        const inp = document.getElementById('login-pin-input');
+        inp.value = inp.value.slice(0, -1);
+      }
+
+      function handlePinLogin() {
+        const pin = (document.getElementById('login-pin-input').value || '').trim();
+        if (!state.shopProfile) return showScreen('setup');
+
+        if (loginRole === 'owner') {
+          if (pin === state.shopProfile.ownerPin) {
+            currentUser = { name: 'Owner', role: 'owner' };
+          } else {
+            clearPinKey();
+            return showToast('Invalid Owner PIN');
+          }
+        } else {
+          const found = state.staffList.find(function (s) { return s.pin === pin; });
+          if (found) {
+            currentUser = { name: found.name, role: 'staff' };
+          } else {
+            clearPinKey();
+            return showToast('Invalid Staff PIN');
+          }
+        }
+
+        clearPinKey();
+        document.getElementById('header-firm-name').textContent = state.shopProfile.name;
+        document.getElementById('header-user-badge').textContent = currentUser.name + ' (' + currentUser.role.toUpperCase() + ')';
+        document.getElementById('nav-owner').classList.toggle('hidden', currentUser.role !== 'owner');
+        updateCloudBadge(Boolean(state.cloudUrl));
+        logActivity('LOGIN', currentUser.name + ' logged in');
+        showScreen('app');
+        switchTab('catalog');
+        refreshAllViews();
+      }
+
+      function logoutUser() {
+        currentUser = null;
+        document.getElementById('login-firm-name').textContent = (state.shopProfile && state.shopProfile.name) || 'Showroom';
+        showScreen('login');
+      }
+
+      function toggleDarkMode() {
+        document.documentElement.classList.toggle('dark');
+      }
+
+      // ---------- NAVIGATION ----------
+      function switchTab(tabName) {
+        const tabs = ['catalog', 'calculator', 'billing', 'books', 'owner'];
+        tabs.forEach(function (t) {
+          const sec = document.getElementById('tab-' + t);
+          const btn = document.getElementById('nav-' + t);
+          if (sec) sec.classList.toggle('hidden', t !== tabName);
+          if (btn) {
+            btn.classList.toggle('text-amber-600', t === tabName);
+            btn.classList.toggle('text-slate-400', t !== tabName);
+          }
+        });
+        if (tabName === 'catalog') renderCatalog();
+        if (tabName === 'calculator') renderCalculatorDropdown();
+        if (tabName === 'billing') renderBillingTab();
+        if (tabName === 'books') renderBooksTab();
+        if (tabName === 'owner' && currentUser && currentUser.role === 'owner') renderOwnerDashboard();
+      }
+
+      function refreshAllViews() {
+        renderCatalog();
+        renderCalculatorDropdown();
+        renderBillingTab();
+        renderBooksTab();
+        if (currentUser && currentUser.role === 'owner') renderOwnerDashboard();
+      }
+
+      // ---------- TAB 1: CATALOG ----------
+      function renderCatalog() {
+        const pillsWrap = document.getElementById('catalog-cat-pills');
+        pillsWrap.innerHTML = CATEGORIES.map(function (c) {
+          const active = c === selectedCategory;
+          return '<button type="button" onclick="selectCatalogCategory(\'' + c + '\')" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold shrink-0 transition ' +
+            (active ? 'bg-amber-600 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300') + '">' + c + '</button>';
+        }).join('');
+
+        const totalUnits = state.tiles.reduce(function (s, t) { return s + (Number(t.stockBoxes) || 0); }, 0);
+        const lowCount = state.tiles.filter(function (t) { return (Number(t.stockBoxes) || 0) < 15; }).length;
+        document.getElementById('cat-stat-designs').textContent = state.tiles.length;
+        document.getElementById('cat-stat-stock').textContent = totalUnits;
+        document.getElementById('cat-stat-low').textContent = lowCount;
+
+        const q = (document.getElementById('catalog-search').value || '').trim().toLowerCase();
+        const filtered = state.tiles.filter(function (t) {
+          const catOk = selectedCategory === 'All' || t.category === selectedCategory;
+          const qOk = !q ||
+            (t.name || '').toLowerCase().includes(q) ||
+            (t.category || '').toLowerCase().includes(q) ||
+            (t.size || '').toLowerCase().includes(q) ||
+            (t.color || '').toLowerCase().includes(q) ||
+            (t.finish || '').toLowerCase().includes(q);
+          return catOk && qOk;
+        });
+
+        const grid = document.getElementById('catalog-grid');
+        if (filtered.length === 0) {
+          grid.innerHTML = '<div class="col-span-full text-center py-10 text-xs text-slate-400">No items match your search.</div>';
+          return;
+        }
+
+        grid.innerHTML = filtered.map(function (t) {
+          const stock = Number(t.stockBoxes) || 0;
+          const badgeClass = stock <= 0
+            ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
+            : stock < 15
+              ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+              : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300';
+          const unitLabel = t.category === 'Tile Adhesive' ? 'Bags' : (t.category === 'Marble' || t.category === 'Stone') ? 'Sq.Ft/Slab' : 'Boxes';
+          const stockLabel = stock <= 0 ? 'Out of Stock' : stock + ' ' + unitLabel;
+
+          return (
+            '<div class="bg-white dark:bg-slate-900 rounded-3xl p-3.5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between gap-3">' +
+              '<div class="flex items-start gap-3">' +
+                '<div class="w-14 h-14 rounded-2xl border border-slate-300 dark:border-slate-700 shrink-0 relative shadow-inner" style="background:' + escHtml(t.colorHex || '#F5F0DC') + ';">' +
+                  '<span class="absolute bottom-1 left-1 px-1.5 py-0.5 rounded-md bg-black/65 text-white text-[9px] font-bold truncate max-w-[52px]">' + escHtml(t.size) + '</span>' +
+                '</div>' +
+                '<div class="flex-1 min-w-0">' +
+                  '<div class="flex items-start justify-between gap-1">' +
+                    '<div class="text-[10px] font-extrabold uppercase text-amber-600 truncate">' + escHtml(t.category) + ' • ' + escHtml(t.finish) + ' • ' + escHtml(t.color || 'Standard') + '</div>' +
+                    '<button type="button" onclick="openTileModal(\'' + t.id + '\')" class="text-[11px] font-bold text-slate-400 hover:text-amber-600 px-1">Edit</button>' +
+                  '</div>' +
+                  '<div class="font-black text-sm truncate">' + escHtml(t.name) + '</div>' +
+                  '<div class="flex flex-wrap items-center gap-1.5 mt-1.5">' +
+                    '<span class="px-2 py-0.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 text-[11px] font-extrabold">₹' + Number(t.pricePerSqft).toFixed(1) + '/sq.ft</span>' +
+                    '<span class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11px] font-bold">₹' + Math.round(t.pricePerBox) + '/unit</span>' +
+                    '<span class="px-2 py-0.5 rounded-lg text-[11px] font-extrabold ' + badgeClass + '">' + stockLabel + '</span>' +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800">' +
+                '<span class="text-[11px] text-slate-400 font-semibold">' + t.sqftPerBox + ' sq.ft/unit</span>' +
+                '<div class="flex gap-1.5">' +
+                  '<button type="button" onclick="sendTileToCalculator(\'' + t.id + '\')" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-extrabold">Calculate</button>' +
+                  '<button type="button" onclick="addTileDirectToBill(\'' + t.id + '\')" class="px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-extrabold">+ Add to Bill</button>' +
+                '</div>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      function selectCatalogCategory(cat) {
+        selectedCategory = cat;
+        renderCatalog();
+      }
+
+      // ---------- ADD / EDIT ITEM MODAL (WITH DELETE) ----------
+      function renderColorSwatches() {
+        const wrap = document.getElementById('tm-color-swatches');
+        wrap.innerHTML = COLOR_PRESETS.map(function (c) {
+          return '<button type="button" onclick="pickColorPreset(\'' + c.name + '\',\'' + c.hex + '\')" ' +
+            'class="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-bold">' +
+            '<span class="w-3.5 h-3.5 rounded-full border border-slate-300" style="background:' + c.hex + ';"></span>' + c.name + '</button>';
+        }).join('');
+      }
+
+      function pickColorPreset(name, hex) {
+        document.getElementById('tm-color-hex').value = hex;
+        document.getElementById('tm-color-name').value = name;
+      }
+
+      function onColorWheelInput() {
+        const hex = document.getElementById('tm-color-hex').value.toUpperCase();
+        const nameInp = document.getElementById('tm-color-name');
+        if (!nameInp.value.trim() || nameInp.value.startsWith('Custom (')) {
+          nameInp.value = 'Custom (' + hex + ')';
+        }
+      }
+
+      function onTileCategoryChange() {
+        const cat = document.getElementById('tm-category').value;
+        const presetSel = document.getElementById('tm-size-preset');
+        if (cat === 'Marble' || cat === 'Stone') {
+          presetSel.value = 'Slab (Sq.Ft)|1|Sq.Ft';
+          onTileSizePresetChange();
+        } else if (cat === 'Tile Adhesive') {
+          presetSel.value = '20 kg Bag|40|Bags';
+          onTileSizePresetChange();
+        }
+      }
+
+      function onTileSizePresetChange() {
+        const val = document.getElementById('tm-size-preset').value;
+        const customWrap = document.getElementById('tm-custom-size-wrap');
+        if (val === 'custom') {
+          customWrap.classList.remove('hidden');
+        } else {
+          customWrap.classList.add('hidden');
+          const parts = val.split('|');
+          document.getElementById('tm-sqft').value = parts[1] || '16';
+          syncDualPrice('sqft');
+        }
+      }
+
+      function syncDualPrice(changedField) {
+        const sqft = Math.max(0.1, parseFloat(document.getElementById('tm-sqft').value) || 16);
+        const rSqftEl = document.getElementById('tm-rate-sqft');
+        const rBoxEl = document.getElementById('tm-rate-box');
+        if (changedField === 'sqft') {
+          const rSqft = parseFloat(rSqftEl.value) || 0;
+          rBoxEl.value = Math.round(rSqft * sqft);
+        } else {
+          const rBox = parseFloat(rBoxEl.value) || 0;
+          rSqftEl.value = (rBox / sqft).toFixed(2);
+        }
+      }
+
+      function openTileModal(tileId) {
+        renderColorSwatches();
+        const tile = tileId ? state.tiles.find(function (t) { return t.id === tileId; }) : null;
+        document.getElementById('tile-modal-title').textContent = tile ? 'Edit Item / Design' : 'Add New Item';
+        document.getElementById('tm-delete-btn').classList.toggle('hidden', !tile);
+        document.getElementById('tm-id').value = tile ? tile.id : '';
+        document.getElementById('tm-name').value = tile ? tile.name : '';
+        document.getElementById('tm-category').value = tile ? tile.category : 'Vitrified';
+        document.getElementById('tm-finish').value = tile ? tile.finish : 'Glossy';
+        document.getElementById('tm-sqft').value = tile ? tile.sqftPerBox : 16;
+        document.getElementById('tm-rate-sqft').value = tile ? tile.pricePerSqft : 55;
+        document.getElementById('tm-rate-box').value = tile ? Math.round(tile.pricePerBox) : 880;
+        document.getElementById('tm-color-hex').value = (tile && tile.colorHex) || '#F5F0DC';
+        document.getElementById('tm-color-name').value = (tile && tile.color) || 'Ivory';
+        document.getElementById('tm-stock').value = tile ? tile.stockBoxes : 50;
+
+        const presetSel = document.getElementById('tm-size-preset');
+        const matchingOpt = tile ? Array.from(presetSel.options).find(function (o) { return o.value.startsWith(tile.size + '|'); }) : null;
+        if (matchingOpt) {
+          presetSel.value = matchingOpt.value;
+          document.getElementById('tm-custom-size-wrap').classList.add('hidden');
+        } else if (tile) {
+          presetSel.value = 'custom';
+          document.getElementById('tm-custom-size').value = tile.size;
+          document.getElementById('tm-custom-size-wrap').classList.remove('hidden');
+        } else {
+          presetSel.value = '2x4 ft|16|Boxes';
+          document.getElementById('tm-custom-size-wrap').classList.add('hidden');
+        }
+
+        document.getElementById('tile-modal').classList.remove('hidden');
+      }
+
+      function closeTileModal() {
+        document.getElementById('tile-modal').classList.add('hidden');
+      }
+
+      function deleteTileFromModal() {
+        const id = document.getElementById('tm-id').value;
+        if (!id) return;
+        const tile = state.tiles.find(function (t) { return t.id === id; });
+        if (!tile) return;
+        if (!confirm('Delete "' + tile.name + '" from catalog?')) return;
+
+        state.tiles = state.tiles.filter(function (t) { return t.id !== id; });
+        logActivity('DELETE_ITEM', 'Deleted "' + tile.name + '" (' + tile.category + ', ' + tile.stockBoxes + ' units)');
+        closeTileModal();
+        refreshAllViews();
+        showToast('Item deleted!');
+      }
+
+      function saveTileFromModal() {
+        const id = document.getElementById('tm-id').value;
+        const name = (document.getElementById('tm-name').value || '').trim();
+        if (!name) return showToast('Enter Item / Design Name');
+
+        const presetVal = document.getElementById('tm-size-preset').value;
+        const size = presetVal === 'custom'
+          ? ((document.getElementById('tm-custom-size').value || '').trim() || 'Custom')
+          : presetVal.split('|')[0];
+
+        const sqftPerBox = Math.max(0.1, parseFloat(document.getElementById('tm-sqft').value) || 16);
+        const pricePerSqft = Math.max(0, parseFloat(document.getElementById('tm-rate-sqft').value) || 0);
+        const pricePerBox = Math.max(0, parseFloat(document.getElementById('tm-rate-box').value) || (pricePerSqft * sqftPerBox));
+        const stockBoxes = Math.max(0, parseInt(document.getElementById('tm-stock').value, 10) || 0);
+        const color = (document.getElementById('tm-color-name').value || '').trim() || 'Standard';
+        const colorHex = document.getElementById('tm-color-hex').value || '#F5F0DC';
+
+        const newObj = {
+          id: id || ('tile-' + Date.now()),
+          name: name,
+          category: document.getElementById('tm-category').value,
+          finish: document.getElementById('tm-finish').value,
+          size: size,
+          sqftPerBox: sqftPerBox,
+          pricePerSqft: pricePerSqft,
+          pricePerBox: pricePerBox,
+          color: color,
+          colorHex: colorHex,
+          stockBoxes: stockBoxes
+        };
+
+        if (id) {
+          const idx = state.tiles.findIndex(function (t) { return t.id === id; });
+          if (idx >= 0) {
+            const old = state.tiles[idx];
+            const diffs = [];
+            if (old.name !== newObj.name) diffs.push('Name: "' + old.name + '" → "' + newObj.name + '"');
+            if (old.category !== newObj.category) diffs.push('Category: ' + old.category + ' → ' + newObj.category);
+            if (old.pricePerSqft !== newObj.pricePerSqft) diffs.push('Sq.Ft Rate: ₹' + old.pricePerSqft + ' → ₹' + newObj.pricePerSqft);
+            if (old.pricePerBox !== newObj.pricePerBox) diffs.push('Unit Rate: ₹' + Math.round(old.pricePerBox) + ' → ₹' + Math.round(newObj.pricePerBox));
+            if (old.stockBoxes !== newObj.stockBoxes) diffs.push('Stock: ' + old.stockBoxes + ' → ' + newObj.stockBoxes);
+            if (old.color !== newObj.color) diffs.push('Colour: ' + old.color + ' → ' + newObj.color);
+            state.tiles[idx] = newObj;
+            logActivity('EDIT_ITEM', 'Edited "' + newObj.name + '": ' + (diffs.length ? diffs.join(', ') : 'Details updated'));
+          }
+        } else {
+          state.tiles.unshift(newObj);
+          logActivity('ADD_ITEM', 'Added ' + newObj.category + ' "' + newObj.name + '" [' + color + '] (' + size + ', ' + stockBoxes + ' units @ ₹' + Math.round(pricePerBox) + '/unit)');
+        }
+
+        closeTileModal();
+        refreshAllViews();
+        showToast('Item saved!');
+      }
+
+      // ---------- TAB 2: CALCULATOR ----------
+      function setCalcAreaMode(mode) {
+        calcAreaMode = mode;
+        document.getElementById('calc-mode-dims').className = mode === 'dims'
+          ? 'py-2 rounded-xl text-xs font-extrabold bg-amber-600 text-white'
+          : 'py-2 rounded-xl text-xs font-extrabold text-slate-500';
+        document.getElementById('calc-mode-sqft').className = mode === 'sqft'
+          ? 'py-2 rounded-xl text-xs font-extrabold bg-amber-600 text-white'
+          : 'py-2 rounded-xl text-xs font-extrabold text-slate-500';
+        document.getElementById('calc-dims-wrap').classList.toggle('hidden', mode !== 'dims');
+        document.getElementById('calc-room-sqft-wrap').classList.toggle('hidden', mode !== 'sqft');
+        calculateTileNeeds();
+      }
+
+      function renderCalculatorDropdown() {
+        const sel = document.getElementById('calc-tile-select');
+        const prev = sel.value;
+        sel.innerHTML = state.tiles.map(function (t) {
+          return '<option value="' + t.id + '">' + escHtml(t.name) + ' (' + escHtml(t.category) + ' • ' + escHtml(t.size) + ' • ₹' + Math.round(t.pricePerBox) + '/unit)</option>';
+        }).join('');
+        if (prev && state.tiles.some(function (t) { return t.id === prev; })) sel.value = prev;
+        calculateTileNeeds();
+      }
+
+      function onCalcSourceChange() {
+        const src = document.getElementById('calc-source').value;
+        document.getElementById('calc-catalog-wrap').classList.toggle('hidden', src !== 'catalog');
+        document.getElementById('calc-custom-wrap').classList.toggle('hidden', src !== 'custom');
+        calculateTileNeeds();
+      }
+
+      function sendTileToCalculator(tileId) {
+        switchTab('calculator');
+        document.getElementById('calc-source').value = 'catalog';
+        onCalcSourceChange();
+        document.getElementById('calc-tile-select').value = tileId;
+        calculateTileNeeds();
+      }
+
+      function calculateTileNeeds() {
+        const wastage = Math.max(0, parseFloat(document.getElementById('calc-wastage').value) || 0);
+        let baseSqft = 0;
+        if (calcAreaMode === 'sqft') {
+          baseSqft = Math.max(0, parseFloat(document.getElementById('calc-room-sqft').value) || 0);
+        } else {
+          const len = Math.max(0, parseFloat(document.getElementById('calc-len').value) || 0);
+          const wid = Math.max(0, parseFloat(document.getElementById('calc-wid').value) || 0);
+          baseSqft = len * wid;
+        }
+        const reqSqft = baseSqft * (1 + wastage / 100);
+
+        const src = document.getElementById('calc-source').value;
+        let sqftBox = 16, rateBox = 0, rateSqft = 0, tileId = '', name = 'Custom Tile', size = '';
+
+        if (src === 'catalog') {
+          const tid = document.getElementById('calc-tile-select').value;
+          const tile = state.tiles.find(function (t) { return t.id === tid; }) || state.tiles[0];
+          if (tile) {
+            tileId = tile.id;
+            name = tile.name;
+            size = tile.size;
+            sqftBox = tile.sqftPerBox || 16;
+            rateBox = tile.pricePerBox || (tile.pricePerSqft * sqftBox);
+            rateSqft = tile.pricePerSqft || (rateBox / sqftBox);
+          }
+        } else {
+          const cl = Math.max(0.1, parseFloat(document.getElementById('calc-custom-l').value) || 24);
+          const cw = Math.max(0.1, parseFloat(document.getElementById('calc-custom-w').value) || 48);
+          const unit = document.getElementById('calc-custom-unit').value;
+          const pcs = Math.max(1, parseInt(document.getElementById('calc-custom-pcs').value, 10) || 2);
+          const factor = unit === 'in' ? (1 / 12) : 1;
+          sqftBox = Math.max(0.1, (cl * factor) * (cw * factor) * pcs);
+          rateBox = Math.max(0, parseFloat(document.getElementById('calc-custom-rate').value) || 0);
+          rateSqft = rateBox / sqftBox;
+          size = cl + 'x' + cw + ' ' + unit;
+          name = 'Custom Tile (' + size + ')';
+        }
+
+        const boxes = reqSqft > 0 ? Math.ceil(reqSqft / sqftBox) : 0;
+        const estCost = boxes * rateBox;
+        calcLastResult = { boxes: boxes, sqftPerBox: sqftBox, rateBox: rateBox, rateSqft: rateSqft, tileId: tileId, name: name, size: size };
+
+        document.getElementById('calc-res-boxes').textContent = boxes + ' Units';
+        document.getElementById('calc-res-sqft').textContent = reqSqft.toFixed(1) + ' sq.ft (incl. ' + wastage + '% wastage)';
+        document.getElementById('calc-res-cost').textContent = formatINR(estCost);
+        document.getElementById('calc-res-box-cov').textContent = sqftBox.toFixed(1) + ' sq.ft / unit';
+      }
+
+      function sendCalcToBill() {
+        if (calcLastResult.boxes <= 0) return showToast('Enter room area first');
+        billItems.push({
+          tileId: calcLastResult.tileId,
+          name: calcLastResult.name,
+          size: calcLastResult.size,
+          sqftPerBox: calcLastResult.sqftPerBox,
+          boxes: calcLastResult.boxes,
+          ratePerBox: calcLastResult.rateBox
+        });
+        switchTab('billing');
+        showToast('Added ' + calcLastResult.boxes + ' units to Invoice!');
+      }
+
+      // ---------- TAB 3: INVOICE BILLING & KHATA ----------
+      function renderBillingTab() {
+        const sel = document.getElementById('bill-quick-tile');
+        sel.innerHTML = state.tiles.map(function (t) {
+          return '<option value="' + t.id + '">' + escHtml(t.name) + ' (' + escHtml(t.category) + ' • ₹' + Math.round(t.pricePerBox) + '/unit • ' + t.stockBoxes + ' in stock)</option>';
+        }).join('');
+        onBillPaymentModeChange();
+        renderBillItems();
+      }
+
+      function onBillPaymentModeChange() {
+        const mode = document.getElementById('bill-payment-mode').value;
+        const paidInp = document.getElementById('bill-paid-amount');
+        const t = getBillTotals();
+        if (mode === 'Credit / Udhaar') {
+          if (parseFloat(paidInp.value) === t.grandTotal && t.grandTotal > 0) paidInp.value = 0;
+        } else {
+          paidInp.value = Math.round(t.grandTotal);
+        }
+        renderBillTotals();
+      }
+
+      function addTileDirectToBill(tileId) {
+        const tile = state.tiles.find(function (t) { return t.id === tileId; });
+        if (!tile) return;
+        const existing = billItems.find(function (b) { return b.tileId === tile.id; });
+        if (existing) {
+          existing.boxes += 1;
+        } else {
+          billItems.push({
+            tileId: tile.id,
+            name: tile.name,
+            size: tile.size,
+            sqftPerBox: tile.sqftPerBox,
+            boxes: 1,
+            ratePerBox: tile.pricePerBox || (tile.pricePerSqft * tile.sqftPerBox)
+          });
+        }
+        switchTab('billing');
+        showToast('Added ' + tile.name + ' to Invoice');
+      }
+
+      function addSelectedTileToBill() {
+        const tid = document.getElementById('bill-quick-tile').value;
+        if (tid) addTileDirectToBill(tid);
+      }
+
+      function updateBillItemBoxes(idx, delta) {
+        if (!billItems[idx]) return;
+        billItems[idx].boxes += delta;
+        if (billItems[idx].boxes <= 0) billItems.splice(idx, 1);
+        renderBillItems();
+      }
+
+      function renderBillItems() {
+        const wrap = document.getElementById('bill-items-list');
+        if (billItems.length === 0) {
+          wrap.innerHTML = '<div class="text-center py-6 text-xs text-slate-400">No items added to this invoice yet.</div>';
+        } else {
+          wrap.innerHTML = billItems.map(function (it, idx) {
+            const sub = it.boxes * it.ratePerBox;
+            return (
+              '<div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">' +
+                '<div class="min-w-0 flex-1">' +
+                  '<div class="text-xs font-black truncate">' + escHtml(it.name) + '</div>' +
+                  '<div class="text-[11px] text-slate-500">' + escHtml(it.size) + ' • ₹' + Math.round(it.ratePerBox) + '/unit</div>' +
+                '</div>' +
+                '<div class="flex items-center gap-1.5">' +
+                  '<button type="button" onclick="updateBillItemBoxes(' + idx + ',-1)" class="w-7 h-7 rounded-lg bg-white dark:bg-slate-700 font-black text-sm">−</button>' +
+                  '<span class="w-7 text-center text-xs font-black">' + it.boxes + '</span>' +
+                  '<button type="button" onclick="updateBillItemBoxes(' + idx + ',1)" class="w-7 h-7 rounded-lg bg-white dark:bg-slate-700 font-black text-sm">+</button>' +
+                '</div>' +
+                '<div class="text-xs font-black text-amber-600 w-16 text-right">' + formatINR(sub) + '</div>' +
+              '</div>'
+            );
+          }).join('');
+        }
+        renderBillTotals();
+      }
+
+      function getBillTotals() {
+        const subtotal = billItems.reduce(function (s, i) { return s + (i.boxes * i.ratePerBox); }, 0);
+        const totalBoxes = billItems.reduce(function (s, i) { return s + i.boxes; }, 0);
+        const discount = Math.max(0, parseFloat(document.getElementById('bill-discount').value) || 0);
+        const transport = Math.max(0, parseFloat(document.getElementById('bill-transport').value) || 0);
+        const grandTotal = Math.max(0, subtotal - discount + transport);
+        const mode = document.getElementById('bill-payment-mode').value;
+        const paidNow = mode === 'Credit / Udhaar'
+          ? Math.max(0, Math.min(grandTotal, parseFloat(document.getElementById('bill-paid-amount').value) || 0))
+          : grandTotal;
+        const khataDue = Math.max(0, grandTotal - paidNow);
+        return { subtotal: subtotal, totalBoxes: totalBoxes, discount: discount, transport: transport, grandTotal: grandTotal, paidNow: paidNow, khataDue: khataDue };
+      }
+
+      function renderBillTotals() {
+        const t = getBillTotals();
+        document.getElementById('bill-total-boxes').textContent = t.totalBoxes + ' units';
+        document.getElementById('bill-grand-total').textContent = formatINR(t.grandTotal);
+        document.getElementById('bill-khata-balance').textContent = formatINR(t.khataDue);
+      }
+
+      function buildCurrentBillObject(idPrefix) {
+        const t = getBillTotals();
+        return {
+          id: idPrefix + '-' + (state.quotes.length + 101),
+          customerName: (document.getElementById('bill-cust-name').value || '').trim() || 'Walk-in Customer',
+          customerPhone: (document.getElementById('bill-cust-phone').value || '').trim(),
+          customerAddress: (document.getElementById('bill-cust-address').value || '').trim(),
+          paymentMode: document.getElementById('bill-payment-mode').value || 'Cash',
+          items: JSON.parse(JSON.stringify(billItems)),
+          subtotal: t.subtotal,
+          discount: t.discount,
+          transport: t.transport,
+          grandTotal: t.grandTotal,
+          paidAmount: t.paidNow,
+          khataBalance: t.khataDue,
+          totalBoxes: t.totalBoxes,
+          createdBy: currentUser ? currentUser.name : 'Staff',
+          date: nowStamp()
+        };
+      }
+
+      function saveBillToSaleBook() {
+        if (billItems.length === 0) return showToast('Add at least one item to save invoice');
+        const bill = buildCurrentBillObject('INV');
+        if (bill.khataBalance > 0 && !(document.getElementById('bill-cust-name').value || '').trim()) {
+          return showToast('Enter Customer Name for Credit / Khata');
+        }
+
+        billItems.forEach(function (item) {
+          if (item.tileId) {
+            const tile = state.tiles.find(function (t) { return t.id === item.tileId; });
+            if (tile) tile.stockBoxes = Math.max(0, (Number(tile.stockBoxes) || 0) - item.boxes);
+          }
+        });
+
+        state.quotes.unshift(bill);
+        logActivity('NEW_INVOICE', 'Saved ' + bill.id + ' for ' + bill.customerName + ' [' + bill.paymentMode + ', Due: ' + formatINR(bill.khataBalance) + '] (' + formatINR(bill.grandTotal) + ')');
+
+        billItems = [];
+        document.getElementById('bill-cust-name').value = '';
+        document.getElementById('bill-cust-phone').value = '';
+        document.getElementById('bill-cust-address').value = '';
+        document.getElementById('bill-payment-mode').value = 'Cash';
+        document.getElementById('bill-paid-amount').value = 0;
+        document.getElementById('bill-discount').value = 0;
+        document.getElementById('bill-transport').value = 0;
+        refreshAllViews();
+        showToast('Saved ' + bill.id + (bill.khataBalance > 0 ? ' (Khata Due: ' + formatINR(bill.khataBalance) + ')' : ' & updated stock!'));
+      }
+
+      // ---------- HALF-A4 INVOICE PREVIEW, PRINT & WHATSAPP ----------
+      function buildBillHtml(bill) {
+        const firm = state.shopProfile || {};
+        const gstin = (firm.gstin || '').trim();
+        const rows = (bill.items || []).map(function (it, idx) {
+          return (
+            '<tr style="border-bottom:1px solid #e2e8f0;">' +
+              '<td style="padding:5px 3px;font-size:11px;">' + (idx + 1) + '. <strong>' + escHtml(it.name) + '</strong> <span style="color:#64748b;">(' + escHtml(it.size) + ')</span></td>' +
+              '<td style="padding:5px 3px;font-size:11px;text-align:center;">' + it.boxes + '</td>' +
+              '<td style="padding:5px 3px;font-size:11px;text-align:right;">' + formatINR(it.ratePerBox) + '</td>' +
+              '<td style="padding:5px 3px;font-size:11px;text-align:right;font-weight:700;">' + formatINR(it.boxes * it.ratePerBox) + '</td>' +
+            '</tr>'
+          );
+        }).join('');
+
+        const khataDue = Number(bill.khataBalance) || 0;
+        return (
+          '<div style="font-family:Inter,sans-serif;color:#0f172a;width:100%;max-width:140mm;margin:0 auto;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding-bottom:8px;border-bottom:2px solid #0f172a;margin-bottom:8px;">' +
+              '<div>' +
+                '<div style="font-size:16px;font-weight:900;">' + escHtml(firm.name || 'Firm') + '</div>' +
+                (firm.address ? '<div style="font-size:10px;color:#475569;margin-top:1px;">' + escHtml(firm.address) + '</div>' : '') +
+                (firm.phone ? '<div style="font-size:10px;color:#475569;">Ph: ' + escHtml(firm.phone) + '</div>' : '') +
+                (gstin ? '<div style="font-size:10px;margin-top:2px;">GSTIN: <strong>' + escHtml(gstin) + '</strong></div>' : '') +
+              '</div>' +
+              '<div style="text-align:right;">' +
+                '<div style="font-size:13px;font-weight:900;color:#b45309;letter-spacing:0.5px;">INVOICE</div>' +
+                '<div style="font-size:10px;font-weight:700;">No: ' + escHtml(bill.id) + '</div>' +
+                '<div style="font-size:10px;color:#64748b;">' + escHtml(bill.date) + '</div>' +
+                '<div style="font-size:10px;font-weight:700;color:#0f766e;">Mode: ' + escHtml(bill.paymentMode || 'Cash') + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:7px 10px;margin-bottom:8px;font-size:11px;">' +
+              '<div><strong>Party:</strong> ' + escHtml(bill.customerName) + (bill.customerPhone ? ' (' + escHtml(bill.customerPhone) + ')' : '') + '</div>' +
+              (bill.customerAddress ? '<div style="margin-top:2px;color:#334155;font-size:10px;"><strong>Address:</strong> ' + escHtml(bill.customerAddress) + '</div>' : '') +
+            '</div>' +
+            '<table style="width:100%;border-collapse:collapse;margin-bottom:8px;">' +
+              '<thead><tr style="border-bottom:1.5px solid #94a3b8;text-align:left;font-size:10px;color:#475569;">' +
+                '<th style="padding:4px 3px;">Particulars</th>' +
+                '<th style="padding:4px 3px;text-align:center;">Qty</th>' +
+                '<th style="padding:4px 3px;text-align:right;">Rate</th>' +
+                '<th style="padding:4px 3px;text-align:right;">Amount</th>' +
+              '</tr></thead>' +
+              '<tbody>' + rows + '</tbody>' +
+            '</table>' +
+            '<div style="margin-left:auto;max-width:230px;font-size:11px;">' +
+              '<div style="display:flex;justify-content:space-between;padding:2px 0;"><span>Subtotal (' + bill.totalBoxes + ' units)</span><strong>' + formatINR(bill.subtotal) + '</strong></div>' +
+              (bill.discount > 0 ? '<div style="display:flex;justify-content:space-between;padding:2px 0;color:#dc2626;"><span>Discount</span><strong>−' + formatINR(bill.discount) + '</strong></div>' : '') +
+              (bill.transport > 0 ? '<div style="display:flex;justify-content:space-between;padding:2px 0;"><span>Transport</span><strong>+' + formatINR(bill.transport) + '</strong></div>' : '') +
+              '<div style="display:flex;justify-content:space-between;padding:6px 0 0;margin-top:4px;border-top:2px solid #0f172a;font-size:14px;font-weight:900;"><span>Grand Total</span><span style="color:#b45309;">' + formatINR(bill.grandTotal) + '</span></div>' +
+              (khataDue > 0 ? '<div style="display:flex;justify-content:space-between;padding:3px 0;font-size:11px;font-weight:800;color:#dc2626;"><span>Khata Balance Due</span><span>' + formatINR(khataDue) + '</span></div>' : '') +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      function openBillPreview(bill) {
+        previewedBill = bill;
+        document.getElementById('invoice-preview-body').innerHTML = buildBillHtml(bill);
+        document.getElementById('invoice-preview-modal').classList.remove('hidden');
+      }
+
+      function previewCurrentBill() {
+        if (billItems.length === 0) return showToast('Add at least one item to view invoice');
+        openBillPreview(buildCurrentBillObject('INV'));
+      }
+
+      function viewSavedBill(billId, autoPrint) {
+        const bill = state.quotes.find(function (q) { return q.id === billId; });
+        if (!bill) return;
+        if (autoPrint) {
+          const printArea = document.getElementById('print-area');
+          printArea.innerHTML = buildBillHtml(bill);
+          printArea.classList.remove('hidden');
+          window.print();
+          setTimeout(function () { printArea.classList.add('hidden'); }, 300);
+        } else {
+          openBillPreview(bill);
+        }
+      }
+
+      function closeBillPreviewModal() {
+        document.getElementById('invoice-preview-modal').classList.add('hidden');
+      }
+
+      function printPreviewedBill() {
+        if (!previewedBill) return;
+        const printArea = document.getElementById('print-area');
+        printArea.innerHTML = buildBillHtml(previewedBill);
+        printArea.classList.remove('hidden');
+        window.print();
+        setTimeout(function () { printArea.classList.add('hidden'); }, 300);
+      }
+
+      function sharePreviewedBillWhatsApp() {
+        if (!previewedBill) return;
+        const b = previewedBill;
+        const firm = state.shopProfile || {};
+        const gstin = (firm.gstin || '').trim();
+        const lines = (b.items || []).map(function (it, idx) {
+          return (idx + 1) + '. ' + it.name + ' (' + it.size + ') - ' + it.boxes + ' @ ' + formatINR(it.ratePerBox) + ' = ' + formatINR(it.boxes * it.ratePerBox);
+        }).join('\n');
+        const text =
+          '*' + (firm.name || 'Firm') + '* — INVOICE\n' +
+          (firm.address ? firm.address + '\n' : '') +
+          (gstin ? 'GSTIN: ' + gstin + '\n' : '') +
+          'No: ' + b.id + ' (' + b.date + ')\n' +
+          'Party: ' + b.customerName + (b.customerPhone ? ' (' + b.customerPhone + ')' : '') + '\n' +
+          'Payment: ' + (b.paymentMode || 'Cash') + '\n\n' +
+          lines + '\n\n' +
+          'Grand Total: *' + formatINR(b.grandTotal) + '*' +
+          ((Number(b.khataBalance) || 0) > 0 ? '\nKhata Balance Due: *' + formatINR(b.khataBalance) + '*' : '');
+        window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+      }
+
+      // ---------- TAB 4: BOOKS (SALES, MULTI-ITEM PURCHASE, RETURN, KHATA, STOCK) ----------
+      function switchBookSubtab(sub) {
+        activeBookSubtab = sub;
+        ['sales', 'purchases', 'returns', 'khata', 'stock'].forEach(function (k) {
+          document.getElementById('book-sub-' + k).classList.toggle('hidden', k !== sub);
+          const btn = document.getElementById('subtab-btn-' + k);
+          btn.className = k === sub
+            ? 'py-2 rounded-xl text-[10px] font-extrabold bg-amber-600 text-white'
+            : 'py-2 rounded-xl text-[10px] font-extrabold text-slate-500';
+        });
+        renderBooksTab();
+      }
+
+      function computeCustomerKhataMap() {
+        const map = {};
+        function ensure(key, name, phone) {
+          if (!map[key]) {
+            map[key] = { key: key, name: name || 'Customer', phone: phone || '', billed: 0, paid: 0, returned: 0, jama: 0, balance: 0, entries: [] };
+          }
+          if (name && map[key].name === 'Customer') map[key].name = name;
+          if (phone && !map[key].phone) map[key].phone = phone;
+          return map[key];
+        }
+
+        state.quotes.forEach(function (q) {
+          const key = customerKey(q.customerName, q.customerPhone);
+          const c = ensure(key, q.customerName, q.customerPhone);
+          const grand = Number(q.grandTotal) || 0;
+          const paid = q.paymentMode === 'Credit / Udhaar' ? (Number(q.paidAmount) || 0) : grand;
+          c.billed += grand;
+          c.paid += paid;
+          c.entries.push({ time: q.date, label: 'Invoice ' + q.id + ' (' + q.paymentMode + ')', amount: grand, type: 'bill' });
+        });
+
+        state.returns.forEach(function (r) {
+          if (r.adjustMode !== 'Khata Credit') return;
+          const key = customerKey(r.customerName, r.customerPhone);
+          const c = ensure(key, r.customerName, r.customerPhone);
+          const amt = Number(r.totalAmount) || 0;
+          c.returned += amt;
+          c.entries.push({ time: r.date, label: 'Return ' + r.id + ' (' + r.itemName + ' ×' + r.qty + ')', amount: -amt, type: 'return' });
+        });
+
+        state.khataPayments.forEach(function (p) {
+          const key = customerKey(p.customerName, p.customerPhone);
+          const c = ensure(key, p.customerName, p.customerPhone);
+          const amt = Number(p.amount) || 0;
+          c.jama += amt;
+          c.entries.push({ time: p.date, label: 'Jama (' + p.mode + (p.note ? ' • ' + p.note : '') + ')', amount: -amt, type: 'jama' });
+        });
+
+        Object.values(map).forEach(function (c) {
+          c.balance = Math.max(0, c.billed - c.paid - c.returned - c.jama);
+        });
+        return map;
+      }
+
+      function renderBooksTab() {
+        // 1. Sale Book
+        const grossRev = state.quotes.reduce(function (s, q) { return s + (Number(q.grandTotal) || 0); }, 0);
+        const returnSum = state.returns.reduce(function (s, r) { return s + (Number(r.totalAmount) || 0); }, 0);
+        const totalBx = state.quotes.reduce(function (s, q) { return s + (Number(q.totalBoxes) || 0); }, 0);
+        document.getElementById('salebook-total-rev').textContent = formatINR(Math.max(0, grossRev - returnSum));
+        document.getElementById('salebook-total-boxes').textContent = totalBx;
+
+        const saleList = document.getElementById('salebook-list');
+        saleList.innerHTML = state.quotes.length === 0
+          ? '<div class="text-center py-8 text-xs text-slate-400">No invoices recorded yet.</div>'
+          : state.quotes.map(function (q) {
+              const due = Number(q.khataBalance) || 0;
+              return (
+                '<div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 space-y-2">' +
+                  '<div class="flex items-start justify-between gap-2">' +
+                    '<div>' +
+                      '<div class="text-xs font-black">' + escHtml(q.customerName) + ' <span class="text-amber-600">(' + escHtml(q.id) + ')</span></div>' +
+                      '<div class="text-[11px] text-slate-500">' + escHtml(q.date) + ' • ' + q.totalBoxes + ' units • ' + escHtml(q.paymentMode || 'Cash') + (due > 0 ? ' • <span class="text-rose-600 font-bold">Due: ' + formatINR(due) + '</span>' : '') + '</div>' +
+                    '</div>' +
+                    '<div class="text-sm font-black text-emerald-600 shrink-0">' + formatINR(q.grandTotal) + '</div>' +
+                  '</div>' +
+                  '<div class="flex gap-2 pt-1 border-t border-slate-100 dark:border-slate-800">' +
+                    '<button type="button" onclick="viewSavedBill(\'' + q.id + '\', false)" class="flex-1 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-[11px] font-extrabold">View Invoice</button>' +
+                    '<button type="button" onclick="viewSavedBill(\'' + q.id + '\', true)" class="flex-1 py-1.5 rounded-xl bg-slate-900 dark:bg-amber-600 text-white text-[11px] font-extrabold">Print Half-A4</button>' +
+                  '</div>' +
+                '</div>'
+              );
+            }).join('');
+
+        // 2. Multi-Item Purchase Book
+        const purTileSel = document.getElementById('pur-tile');
+        purTileSel.innerHTML = state.tiles.map(function (t) {
+          return '<option value="' + t.id + '">' + escHtml(t.name) + ' (' + escHtml(t.category) + ')</option>';
+        }).join('');
+        renderPurchaseDraft();
+
+        const purList = document.getElementById('purchasebook-list');
+        purList.innerHTML = state.purchases.length === 0
+          ? '<div class="text-center py-8 text-xs text-slate-400">No purchases recorded yet.</div>'
+          : state.purchases.map(function (p) {
+              const itemsDesc = Array.isArray(p.items)
+                ? p.items.map(function (i) { return i.name + ' (' + i.boxes + '×' + formatINR(i.rateBox) + ')'; }).join(', ')
+                : (p.tileName + ' (+' + p.boxes + ')');
+              return (
+                '<div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">' +
+                  '<div class="min-w-0">' +
+                    '<div class="text-xs font-black truncate">' + escHtml(p.supplier) + ' <span class="text-slate-400 font-semibold">• Inv: ' + escHtml(p.invNo) + '</span></div>' +
+                    '<div class="text-[11px] text-slate-500 truncate">' + escHtml(itemsDesc) + '</div>' +
+                    '<div class="text-[10px] text-slate-400">' + escHtml(p.date) + '</div>' +
+                  '</div>' +
+                  '<div class="text-sm font-black text-sky-600 shrink-0">' + formatINR(p.totalAmount) + '</div>' +
+                '</div>'
+              );
+            }).join('');
+
+        // 3. Sale Return Book
+        const retTileSel = document.getElementById('ret-tile');
+        const prevRetId = retTileSel.value;
+        retTileSel.innerHTML = state.tiles.map(function (t) {
+          return '<option value="' + t.id + '">' + escHtml(t.name) + ' (₹' + Math.round(t.pricePerBox) + '/unit)</option>';
+        }).join('');
+        if (prevRetId && state.tiles.some(function (t) { return t.id === prevRetId; })) retTileSel.value = prevRetId;
+        onReturnTileChange();
+
+        const retList = document.getElementById('returnbook-list');
+        retList.innerHTML = state.returns.length === 0
+          ? '<div class="text-center py-8 text-xs text-slate-400">No sale returns recorded yet.</div>'
+          : state.returns.map(function (r) {
+              return (
+                '<div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">' +
+                  '<div>' +
+                    '<div class="text-xs font-black">' + escHtml(r.customerName) + ' — ' + escHtml(r.itemName) + ' (+' + r.qty + ')</div>' +
+                    '<div class="text-[11px] text-slate-500">' + escHtml(r.adjustMode) + ' • ' + escHtml(r.date) + '</div>' +
+                  '</div>' +
+                  '<div class="text-sm font-black text-rose-600 shrink-0">−' + formatINR(r.totalAmount) + '</div>' +
+                '</div>'
+              );
+            }).join('');
+
+        // 4. Customer Khata (Credit / Udhaar)
+        const khataMap = computeCustomerKhataMap();
+        const khataListArr = Object.values(khataMap).sort(function (a, b) { return b.balance - a.balance; });
+        const totalPending = khataListArr.reduce(function (s, c) { return s + c.balance; }, 0);
+        document.getElementById('khata-total-pending').textContent = formatINR(totalPending);
+
+        const khataWrap = document.getElementById('customer-khata-list');
+        khataWrap.innerHTML = khataListArr.length === 0
+          ? '<div class="text-center py-8 text-xs text-slate-400">No customer Khata records yet.</div>'
+          : khataListArr.map(function (c) {
+              const historyHtml = c.entries.slice().reverse().map(function (e) {
+                const isCredit = e.amount > 0;
+                return '<div class="flex items-center justify-between text-[11px] py-1 border-t border-slate-100 dark:border-slate-800">' +
+                  '<span>' + escHtml(e.time) + ' • ' + escHtml(e.label) + '</span>' +
+                  '<strong class="' + (isCredit ? 'text-rose-600' : 'text-emerald-600') + '">' + (isCredit ? '+' : '−') + formatINR(Math.abs(e.amount)) + '</strong>' +
+                '</div>';
+              }).join('');
+
+              const waMsg = 'Namaste ' + c.name + ', your pending Khata balance at ' + ((state.shopProfile && state.shopProfile.name) || 'our showroom') + ' is *' + formatINR(c.balance) + '*.';
+              return (
+                '<details class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border ' + (c.balance > 0 ? 'border-rose-300 dark:border-rose-900/60' : 'border-slate-200 dark:border-slate-800') + '">' +
+                  '<summary class="flex items-center justify-between gap-2 cursor-pointer list-none">' +
+                    '<div class="min-w-0">' +
+                      '<div class="text-xs font-black truncate">' + escHtml(c.name) + (c.phone ? ' (' + escHtml(c.phone) + ')' : '') + '</div>' +
+                      '<div class="text-[11px] text-slate-500">Billed: ' + formatINR(c.billed) + ' • Paid/Jama: ' + formatINR(c.paid + c.jama + c.returned) + '</div>' +
+                    '</div>' +
+                    '<div class="text-right shrink-0">' +
+                      '<div class="text-sm font-black ' + (c.balance > 0 ? 'text-rose-600' : 'text-emerald-600') + '">' + formatINR(c.balance) + '</div>' +
+                      '<div class="text-[10px] font-bold text-slate-400">' + (c.balance > 0 ? 'Pending Due' : 'Cleared') + '</div>' +
+                    '</div>' +
+                  '</summary>' +
+                  '<div class="flex gap-2 mt-2.5">' +
+                    '<button type="button" onclick="openKhataPayModal(\'' + escHtml(c.key) + '\')" class="flex-1 py-1.5 rounded-xl bg-emerald-600 text-white text-[11px] font-extrabold">+ Record Jama</button>' +
+                    (c.phone ? '<a href="https://wa.me/' + escHtml(c.phone.replace(/\D/g, '')) + '?text=' + encodeURIComponent(waMsg) + '" target="_blank" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-[11px] font-extrabold">WhatsApp Due</a>' : '') +
+                  '</div>' +
+                  '<div class="mt-2 pt-1">' + historyHtml + '</div>' +
+                '</details>'
+              );
+            }).join('');
+
+        // 5. Stock Status
+        const stockList = document.getElementById('stock-status-list');
+        const sortedTiles = state.tiles.slice().sort(function (a, b) { return a.stockBoxes - b.stockBoxes; });
+        stockList.innerHTML = sortedTiles.map(function (t) {
+          const low = t.stockBoxes < 15;
+          return (
+            '<div class="bg-white dark:bg-slate-900 rounded-2xl p-3 border ' + (t.stockBoxes <= 0 ? 'border-rose-400' : low ? 'border-amber-300' : 'border-slate-200 dark:border-slate-800') + ' flex items-center justify-between gap-2">' +
+              '<div class="min-w-0">' +
+                '<div class="text-xs font-black truncate">' + escHtml(t.name) + '</div>' +
+                '<div class="text-[11px] text-slate-500">' + escHtml(t.category) + ' • ' + escHtml(t.size) + (t.stockBoxes <= 0 ? ' • <span class="text-rose-600 font-bold">OUT OF STOCK</span>' : low ? ' • <span class="text-amber-600 font-bold">LOW STOCK</span>' : '') + '</div>' +
+              '</div>' +
+              '<div class="flex items-center gap-1.5 shrink-0">' +
+                '<button type="button" onclick="adjustStockAudited(\'' + t.id + '\', -1)" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 font-black">−</button>' +
+                '<span class="w-12 text-center text-xs font-black ' + (low ? 'text-rose-600' : 'text-emerald-600') + '">' + t.stockBoxes + '</span>' +
+                '<button type="button" onclick="adjustStockAudited(\'' + t.id + '\', 1)" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 font-black">+</button>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      function addItemToPurchaseDraft() {
+        const tileId = document.getElementById('pur-tile').value;
+        const boxes = Math.max(1, parseInt(document.getElementById('pur-boxes').value, 10) || 1);
+        const rateBox = Math.max(0, parseFloat(document.getElementById('pur-rate').value) || 0);
+        const tile = state.tiles.find(function (t) { return t.id === tileId; });
+        if (!tile) return;
+
+        purchaseDraftItems.push({
+          tileId: tile.id,
+          name: tile.name,
+          boxes: boxes,
+          rateBox: rateBox
+        });
+        renderPurchaseDraft();
+      }
+
+      function removePurchaseDraftItem(idx) {
+        purchaseDraftItems.splice(idx, 1);
+        renderPurchaseDraft();
+      }
+
+      function renderPurchaseDraft() {
+        const wrap = document.getElementById('pur-draft-list');
+        const total = purchaseDraftItems.reduce(function (s, i) { return s + (i.boxes * i.rateBox); }, 0);
+        document.getElementById('pur-draft-total').textContent = 'Total: ' + formatINR(total);
+        if (purchaseDraftItems.length === 0) {
+          wrap.innerHTML = '<div class="text-[11px] text-slate-400">Tap "+ Item" to add multiple items to this purchase bill.</div>';
+          return;
+        }
+        wrap.innerHTML = purchaseDraftItems.map(function (it, idx) {
+          return (
+            '<div class="flex items-center justify-between text-xs px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800">' +
+              '<span class="font-bold truncate">' + escHtml(it.name) + ' — ' + it.boxes + ' × ' + formatINR(it.rateBox) + '</span>' +
+              '<div class="flex items-center gap-2 shrink-0">' +
+                '<span class="font-black text-sky-600">' + formatINR(it.boxes * it.rateBox) + '</span>' +
+                '<button type="button" onclick="removePurchaseDraftItem(' + idx + ')" class="text-rose-500 font-black">✕</button>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      function savePurchaseEntry() {
+        const supplier = (document.getElementById('pur-supplier').value || '').trim();
+        const invNo = (document.getElementById('pur-invno').value || '').trim() || 'N/A';
+        const addToStock = document.getElementById('pur-add-stock').checked;
+
+        if (!supplier) return showToast('Enter Supplier / Factory Name');
+        if (purchaseDraftItems.length === 0) {
+          addItemToPurchaseDraft();
+        }
+        if (purchaseDraftItems.length === 0) return showToast('Add at least one purchase item');
+
+        const totalAmount = purchaseDraftItems.reduce(function (s, i) { return s + (i.boxes * i.rateBox); }, 0);
+        const totalUnits = purchaseDraftItems.reduce(function (s, i) { return s + i.boxes; }, 0);
+
+        if (addToStock) {
+          purchaseDraftItems.forEach(function (it) {
+            const tile = state.tiles.find(function (t) { return t.id === it.tileId; });
+            if (tile) tile.stockBoxes = (Number(tile.stockBoxes) || 0) + it.boxes;
+          });
+        }
+
+        const entry = {
+          id: 'PUR-' + Date.now(),
+          supplier: supplier,
+          invNo: invNo,
+          items: JSON.parse(JSON.stringify(purchaseDraftItems)),
+          boxes: totalUnits,
+          totalAmount: totalAmount,
+          addedBy: currentUser ? currentUser.name : 'Staff',
+          date: nowStamp()
+        };
+
+        state.purchases.unshift(entry);
+        purchaseDraftItems = [];
+        document.getElementById('pur-supplier').value = '';
+        document.getElementById('pur-invno').value = '';
+        logActivity('PURCHASE_INWARD', 'Multi-item purchase from ' + supplier + ' (' + entry.items.length + ' items, ' + formatINR(totalAmount) + ')');
+        refreshAllViews();
+        showToast('Purchase saved' + (addToStock ? ' & stock updated!' : '!'));
+      }
+
+      function onReturnTileChange() {
+        const tid = document.getElementById('ret-tile').value;
+        const tile = state.tiles.find(function (t) { return t.id === tid; });
+        if (tile) document.getElementById('ret-rate').value = Math.round(tile.pricePerBox || 0);
+      }
+
+      function saveSaleReturn() {
+        const custName = (document.getElementById('ret-cust-name').value || '').trim();
+        const custPhone = (document.getElementById('ret-cust-phone').value || '').trim();
+        const tid = document.getElementById('ret-tile').value;
+        const qty = Math.max(1, parseInt(document.getElementById('ret-qty').value, 10) || 1);
+        const rate = Math.max(0, parseFloat(document.getElementById('ret-rate').value) || 0);
+        const adjustMode = document.getElementById('ret-adjust-mode').value;
+
+        if (!custName) return showToast('Enter Customer Name');
+        const tile = state.tiles.find(function (t) { return t.id === tid; });
+        if (!tile) return showToast('Select item');
+
+        tile.stockBoxes = (Number(tile.stockBoxes) || 0) + qty;
+        const totalAmount = qty * rate;
+        const retObj = {
+          id: 'RET-' + Date.now(),
+          customerName: custName,
+          customerPhone: custPhone,
+          tileId: tile.id,
+          itemName: tile.name,
+          qty: qty,
+          rate: rate,
+          totalAmount: totalAmount,
+          adjustMode: adjustMode,
+          date: nowStamp()
+        };
+        state.returns.unshift(retObj);
+        logActivity('SALE_RETURN', 'Return ' + retObj.id + ' by ' + custName + ': +' + qty + ' ' + tile.name + ' (' + formatINR(totalAmount) + ' via ' + adjustMode + ')');
+
+        document.getElementById('ret-cust-name').value = '';
+        document.getElementById('ret-cust-phone').value = '';
+        refreshAllViews();
+        showToast('Sale return saved & +' + qty + ' restocked!');
+      }
+
+      function openKhataPayModal(custKey) {
+        const map = computeCustomerKhataMap();
+        const c = map[custKey];
+        if (!c) return;
+        document.getElementById('khata-pay-cust-key').value = custKey;
+        document.getElementById('khata-pay-title').textContent = 'Jama: ' + c.name;
+        document.getElementById('khata-pay-pending-info').textContent = 'Pending Balance: ' + formatINR(c.balance);
+        document.getElementById('khata-pay-amount').value = c.balance > 0 ? Math.round(c.balance) : '';
+        document.getElementById('khata-pay-note').value = '';
+        document.getElementById('khata-pay-modal').classList.remove('hidden');
+      }
+
+      function closeKhataPayModal() {
+        document.getElementById('khata-pay-modal').classList.add('hidden');
+      }
+
+      function confirmKhataPayment() {
+        const key = document.getElementById('khata-pay-cust-key').value;
+        const amt = Math.max(0, parseFloat(document.getElementById('khata-pay-amount').value) || 0);
+        const mode = document.getElementById('khata-pay-mode').value;
+        const note = (document.getElementById('khata-pay-note').value || '').trim();
+        if (amt <= 0) return showToast('Enter valid Jama amount');
+
+        const map = computeCustomerKhataMap();
+        const c = map[key];
+        if (!c) return;
+
+        state.khataPayments.push({
+          id: 'JAMA-' + Date.now(),
+          customerName: c.name,
+          customerPhone: c.phone,
+          amount: amt,
+          mode: mode,
+          note: note,
+          date: nowStamp()
+        });
+        logActivity('KHATA_JAMA', 'Received ' + formatINR(amt) + ' (' + mode + ') from ' + c.name);
+        closeKhataPayModal();
+        refreshAllViews();
+        showToast('Jama of ' + formatINR(amt) + ' recorded!');
+      }
+
+      function adjustStockAudited(tileId, delta) {
+        const tile = state.tiles.find(function (t) { return t.id === tileId; });
+        if (!tile) return;
+        const prev = Number(tile.stockBoxes) || 0;
+        const next = Math.max(0, prev + delta);
+        if (prev === next) return;
+        tile.stockBoxes = next;
+        logActivity('STOCK_ADJUST', 'Adjusted "' + tile.name + '" stock: ' + prev + ' → ' + next);
+        refreshAllViews();
+      }
+
+      // ---------- TAB 5: OWNER LIVE DASHBOARD ----------
+      function renderOwnerDashboard() {
+        const salesSum = state.quotes.reduce(function (s, q) { return s + (Number(q.grandTotal) || 0); }, 0);
+        const totalStockUnits = state.tiles.reduce(function (s, t) { return s + (Number(t.stockBoxes) || 0); }, 0);
+        const totalStockValue = state.tiles.reduce(function (s, t) {
+          const rate = Number(t.pricePerBox) || ((Number(t.pricePerSqft) || 0) * (Number(t.sqftPerBox) || 1));
+          return s + ((Number(t.stockBoxes) || 0) * rate);
+        }, 0);
+        const khataMap = computeCustomerKhataMap();
+        const totalKhata = Object.values(khataMap).reduce(function (s, c) { return s + c.balance; }, 0);
+
+        document.getElementById('owner-stat-stock-value').textContent = formatINR(totalStockValue);
+        document.getElementById('owner-stat-stock-boxes').textContent = totalStockUnits + ' Boxes / Units';
+        document.getElementById('owner-stat-khata').textContent = formatINR(totalKhata);
+        document.getElementById('owner-stat-sales').textContent = 'Sales: ' + formatINR(salesSum);
+
+        if (state.shopProfile) {
+          document.getElementById('owner-shop-name').value = state.shopProfile.name || '';
+          document.getElementById('owner-shop-gstin').value = state.shopProfile.gstin || '';
+          document.getElementById('owner-shop-phone').value = state.shopProfile.phone || '';
+          document.getElementById('owner-shop-address').value = state.shopProfile.address || '';
+        }
+        document.getElementById('owner-cloud-url').value = state.cloudUrl || '';
+
+        // Staff list (Masked PINs)
+        document.getElementById('owner-staff-list').innerHTML = state.staffList.map(function (s) {
+          return (
+            '<div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800">' +
+              '<div>' +
+                '<div class="text-xs font-black">' + escHtml(s.name) + '</div>' +
+                '<div class="text-[11px] text-slate-400 font-bold">PIN: •••• (Hidden)</div>' +
+              '</div>' +
+              '<div class="flex gap-1.5">' +
+                '<button type="button" onclick="openStaffPinModal(\'' + s.id + '\')" class="px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-700 text-[11px] font-extrabold">Change PIN</button>' +
+                '<button type="button" onclick="removeStaffMember(\'' + s.id + '\')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 text-[11px] font-extrabold">Remove</button>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+
+        // Audit Trail
+        const feed = document.getElementById('owner-audit-feed');
+        feed.innerHTML = state.activityLogs.length === 0
+          ? '<div class="text-xs text-slate-400 py-4 text-center">No staff edits logged yet.</div>'
+          : state.activityLogs.slice(0, 40).map(function (l) {
+              return (
+                '<div class="p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-800">' +
+                  '<div class="flex items-center justify-between text-[10px] font-bold text-slate-400">' +
+                    '<span>' + escHtml(l.actor) + ' • ' + escHtml(l.action) + '</span>' +
+                    '<span>' + escHtml(l.time) + '</span>' +
+                  '</div>' +
+                  '<div class="text-xs font-semibold mt-0.5">' + escHtml(l.detail) + '</div>' +
+                '</div>'
+              );
+            }).join('');
+      }
+
+      function saveFirmSettingsFromOwner() {
+        const name = (document.getElementById('owner-shop-name').value || '').trim();
+        const gstin = (document.getElementById('owner-shop-gstin').value || '').trim().toUpperCase();
+        const phone = (document.getElementById('owner-shop-phone').value || '').trim();
+        const address = (document.getElementById('owner-shop-address').value || '').trim();
+        if (!name) return showToast('Firm name cannot be empty');
+
+        state.shopProfile = Object.assign({}, state.shopProfile || {}, {
+          name: name, gstin: gstin, phone: phone, address: address
+        });
+        document.getElementById('header-firm-name').textContent = name;
+        logActivity('UPDATE_FIRM', 'Updated Firm/GSTIN settings: ' + name + (gstin ? ' (GSTIN: ' + gstin + ')' : ''));
+        renderOwnerDashboard();
+        showToast('Firm & GSTIN settings saved!');
+      }
+
+      function addStaffMember() {
+        const name = (document.getElementById('new-staff-name').value || '').trim();
+        const pin = (document.getElementById('new-staff-pin').value || '').trim();
+        if (!name || !/^\d{4}$/.test(pin)) return showToast('Enter staff name & 4-digit PIN');
+        state.staffList.push({ id: 'staff-' + Date.now(), name: name, pin: pin });
+        document.getElementById('new-staff-name').value = '';
+        document.getElementById('new-staff-pin').value = '';
+        logActivity('ADD_STAFF', 'Added staff login for ' + name);
+        renderOwnerDashboard();
+        showToast('Staff member added!');
+      }
+
+      function openStaffPinModal(staffId) {
+        const s = state.staffList.find(function (x) { return x.id === staffId; });
+        if (!s) return;
+        document.getElementById('staff-pin-modal-title').textContent = 'Change PIN: ' + s.name;
+        document.getElementById('staff-pin-target-id').value = s.id;
+        document.getElementById('staff-pin-new-val').value = '';
+        document.getElementById('staff-pin-modal').classList.remove('hidden');
+      }
+
+      function closeStaffPinModal() {
+        document.getElementById('staff-pin-modal').classList.add('hidden');
+      }
+
+      function confirmChangeStaffPin() {
+        const id = document.getElementById('staff-pin-target-id').value;
+        const pin = (document.getElementById('staff-pin-new-val').value || '').trim();
+        if (!/^\d{4}$/.test(pin)) return showToast('Enter a valid 4-digit PIN');
+        const s = state.staffList.find(function (x) { return x.id === id; });
+        if (!s) return;
+        s.pin = pin;
+        logActivity('CHANGE_STAFF_PIN', 'Updated login PIN for ' + s.name);
+        closeStaffPinModal();
+        renderOwnerDashboard();
+        showToast('Staff PIN updated!');
+      }
+
+      function removeStaffMember(staffId) {
+        const s = state.staffList.find(function (x) { return x.id === staffId; });
+        state.staffList = state.staffList.filter(function (x) { return x.id !== staffId; });
+        if (s) logActivity('REMOVE_STAFF', 'Removed staff login for ' + s.name);
+        renderOwnerDashboard();
+        showToast('Staff removed');
+      }
+
+      // ---------- OWNER PIN VIA OTP ----------
+      function generateOwnerOtp() {
+        generatedOwnerOtp = String(Math.floor(100000 + Math.random() * 900000));
+        document.getElementById('owner-otp-display').textContent = generatedOwnerOtp;
+        document.getElementById('owner-otp-panel').classList.remove('hidden');
+        showToast('6-digit OTP generated');
+      }
+
+      function sendOtpViaWhatsApp() {
+        if (!generatedOwnerOtp) return;
+        const phone = (state.shopProfile && state.shopProfile.phone || '').replace(/\D/g, '');
+        const msg = 'Your Owner PIN reset OTP is: ' + generatedOwnerOtp;
+        window.open('https://wa.me/' + phone + '?text=' + encodeURIComponent(msg), '_blank');
+      }
+
+      function verifyOtpAndChangeOwnerPin() {
+        const enteredOtp = (document.getElementById('owner-otp-input').value || '').trim();
+        const newPin = (document.getElementById('owner-new-pin-input').value || '').trim();
+        if (!generatedOwnerOtp || enteredOtp !== generatedOwnerOtp) return showToast('Invalid 6-digit OTP');
+        if (!/^\d{4}$/.test(newPin)) return showToast('Enter a valid 4-digit new Owner PIN');
+        state.shopProfile.ownerPin = newPin;
+        generatedOwnerOtp = null;
+        document.getElementById('owner-otp-input').value = '';
+        document.getElementById('owner-new-pin-input').value = '';
+        document.getElementById('owner-otp-panel').classList.add('hidden');
+        logActivity('OWNER_PIN_RESET', 'Owner PIN updated via OTP verification');
+        renderOwnerDashboard();
+        showToast('Owner PIN updated successfully!');
+      }
+
+      // ---------- BACKUP & RESTORE ----------
+      function downloadJsonBackup() {
+        try {
+          const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'showroom_backup_' + new Date().toISOString().slice(0, 10) + '.json';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('JSON backup downloaded!');
+        } catch (e) {
+          showToast('Backup download failed');
+        }
+      }
+
+      function restoreJsonBackup(event) {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          try {
+            const parsed = JSON.parse(e.target.result);
+            if (!parsed || typeof parsed !== 'object') throw new Error('Invalid');
+            state = Object.assign(state, parsed);
+            saveLocalState(true);
+            refreshAllViews();
+            showToast('Backup restored successfully!');
+          } catch (err) {
+            showToast('Invalid JSON backup file');
+          }
+        };
+        reader.readAsText(file);
+        event.target.value = '';
+      }
+
+      function saveCloudConfigFromOwner() {
+        state.cloudUrl = (document.getElementById('owner-cloud-url').value || '').trim() || DEFAULT_DRIVE_URL;
+        saveLocalState(true);
+        showToast('Cloud URL saved & pushed!');
+      }
+
+      // ---------- INLINE PWA MANIFEST ----------
+      function registerInlineManifest() {
+        try {
+          const manifest = {
+            name: 'Showroom Invoice & Inventory',
+            short_name: 'Showroom',
+            start_url: '.',
+            display: 'standalone',
+            background_color: '#f8fafc',
+            theme_color: '#d97706'
+          };
+          const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+          const link = document.createElement('link');
+          link.rel = 'manifest';
+          link.href = URL.createObjectURL(blob);
+          document.head.appendChild(link);
+        } catch (e) {}
+      }
+
+      // ---------- EXPOSE HANDLERS TO WINDOW ----------
+      Object.assign(window, {
+        completeFirmSetup: completeFirmSetup,
+        syncExistingFirmFromCloud: syncExistingFirmFromCloud,
+        selectLoginRole: selectLoginRole,
+        tapPinKey: tapPinKey,
+        clearPinKey: clearPinKey,
+        backspacePinKey: backspacePinKey,
+        handlePinLogin: handlePinLogin,
+        logoutUser: logoutUser,
+        toggleDarkMode: toggleDarkMode,
+        switchTab: switchTab,
+        renderCatalog: renderCatalog,
+        selectCatalogCategory: selectCatalogCategory,
+        openTileModal: openTileModal,
+        closeTileModal: closeTileModal,
+        pickColorPreset: pickColorPreset,
+        onColorWheelInput: onColorWheelInput,
+        onTileCategoryChange: onTileCategoryChange,
+        onTileSizePresetChange: onTileSizePresetChange,
+        syncDualPrice: syncDualPrice,
+        deleteTileFromModal: deleteTileFromModal,
+        saveTileFromModal: saveTileFromModal,
+        setCalcAreaMode: setCalcAreaMode,
+        onCalcSourceChange: onCalcSourceChange,
+        sendTileToCalculator: sendTileToCalculator,
+        calculateTileNeeds: calculateTileNeeds,
+        sendCalcToBill: sendCalcToBill,
+        onBillPaymentModeChange: onBillPaymentModeChange,
+        addTileDirectToBill: addTileDirectToBill,
+        addSelectedTileToBill: addSelectedTileToBill,
+        updateBillItemBoxes: updateBillItemBoxes,
+        renderBillTotals: renderBillTotals,
+        previewCurrentBill: previewCurrentBill,
+        saveBillToSaleBook: saveBillToSaleBook,
+        viewSavedBill: viewSavedBill,
+        closeBillPreviewModal: closeBillPreviewModal,
+        printPreviewedBill: printPreviewedBill,
+        sharePreviewedBillWhatsApp: sharePreviewedBillWhatsApp,
+        switchBookSubtab: switchBookSubtab,
+        addItemToPurchaseDraft: addItemToPurchaseDraft,
+        removePurchaseDraftItem: removePurchaseDraftItem,
+        savePurchaseEntry: savePurchaseEntry,
+        onReturnTileChange: onReturnTileChange,
+        saveSaleReturn: saveSaleReturn,
+        openKhataPayModal: openKhataPayModal,
+        closeKhataPayModal: closeKhataPayModal,
+        confirmKhataPayment: confirmKhataPayment,
+        adjustStockAudited: adjustStockAudited,
+        saveFirmSettingsFromOwner: saveFirmSettingsFromOwner,
+        addStaffMember: addStaffMember,
+        openStaffPinModal: openStaffPinModal,
+        closeStaffPinModal: closeStaffPinModal,
+        confirmChangeStaffPin: confirmChangeStaffPin,
+        removeStaffMember: removeStaffMember,
+        generateOwnerOtp: generateOwnerOtp,
+        sendOtpViaWhatsApp: sendOtpViaWhatsApp,
+        verifyOtpAndChangeOwnerPin: verifyOtpAndChangeOwnerPin,
+        downloadJsonBackup: downloadJsonBackup,
+        restoreJsonBackup: restoreJsonBackup,
+        saveCloudConfigFromOwner: saveCloudConfigFromOwner,
+        pullStateFromCloud: pullStateFromCloud
+      });
+
+      // ---------- BOOTSTRAP ----------
+      registerInlineManifest();
+      loadLocalState();
+      if (!state.shopProfile || !state.shopProfile.name) {
+        showScreen('setup');
+        if (state.cloudUrl) {
+          pullStateFromCloud(true).then(function () {
+            if (state.shopProfile && state.shopProfile.name) {
+              document.getElementById('login-firm-name').textContent = state.shopProfile.name;
+              showScreen('login');
+            }
+          }).catch(function () {});
+        }
+      } else {
+        document.getElementById('login-firm-name').textContent = state.shopProfile.name;
+        showScreen('login');
+        if (state.cloudUrl) {
+          pullStateFromCloud(true).catch(function () {});
+        }
+      }
+    })();
+  </script>
+</body>
+</html>
