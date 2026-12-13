@@ -12,7 +12,7 @@ import 'package:flutter/services.dart';
 
 /// Optional: Paste your Google Drive Web App URL here before building the APK
 /// so every phone connects automatically on first launch.
-const String kDefaultCloudUrl = 'https://script.google.com/macros/library/d/18_q2Ou8Tfa8o8CNPmlX9Ie_Os0mEyokT72gpCt9fPwDdPeKsNNuybsVn/2';
+const String kDefaultCloudUrl = 'https://script.google.com/macros/s/AKfycbzbYlXilZktZl4r_6eD7q6vRQjhga_y_u-34vXbFCacjMPk9fw7wPdU6n63wl_LNCsk/exec';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
