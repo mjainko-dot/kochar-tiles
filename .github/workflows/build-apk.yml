@@ -1,0 +1,39 @@
+name: Build kochar tiles Android APK
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+
+      - name: Create Android Project & Add main.dart
+        run: |
+          flutter create tilepro_app --org com.tilepro.india
+          cp main.dart tilepro_app/lib/main.dart
+          sed -i 's/<application/<uses-permission android:name="android.permission.INTERNET"\/>\n    <application android:usesCleartextTraffic="true"/' tilepro_app/android/app/src/main/AndroidManifest.xml
+
+      - name: Build Release APK
+        working-directory: tilepro_app
+        run: flutter build apk --release
+
+      - name: Upload APK for Download
+        uses: actions/upload-artifact@v4
+        with:
+          name: TilePro-India-APK
+          path: tilepro_app/build/app/outputs/flutter-apk/app-release.apk
