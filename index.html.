@@ -1,0 +1,2145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#d97706" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="TilePro India" />
+  <title>TilePro India — Showroom Manager</title>
+
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Print Styles for Clean Bill of Supply PDF/Paper Output */
+    @media print {
+      body * { visibility: hidden !important; }
+      #print-area, #print-area * { visibility: visible !important; }
+      #print-area {
+        position: fixed !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        padding: 20px !important;
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-screen selection:bg-amber-200 selection:text-amber-900">
+
+  <!-- Toast Notification -->
+  <div id="toast-box" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] hidden max-w-[92vw]">
+    <div id="toast-text" class="px-4 py-2.5 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold shadow-xl text-center"></div>
+  </div>
+
+  <!-- Dedicated Print Container -->
+  <div id="print-area" class="hidden"></div>
+
+  <!-- =====================================================================
+       SCREEN 1: FIRST-TIME "CREATE YOUR FIRM" SETUP WIZARD
+       ===================================================================== -->
+  <div id="screen-setup" class="hidden min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-amber-50 via-white to-slate-100 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
+    <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-4">
+      <div class="text-center space-y-1">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-600 text-white flex items-center justify-center shadow-lg shadow-amber-600/30">
+          <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4" /></svg>
+        </div>
+        <h1 class="text-xl font-black tracking-tight pt-1">Create Your Tiles Firm</h1>
+        <p class="text-xs text-slate-500">One-time showroom setup • Offline-first + Google Drive Sync</p>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Firm / Showroom Name *</label>
+          <input type="text" id="setup-firm-name" placeholder="e.g., Kochar Tiles & Sanitary"
+            class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">GSTIN (Optional)</label>
+            <input type="text" id="setup-gstin" placeholder="23AAAAA0000A1Z5"
+              class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold uppercase focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Mobile / WhatsApp</label>
+            <input type="tel" id="setup-phone" placeholder="98XXXXXXXX"
+              class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Showroom Address</label>
+          <input type="text" id="setup-address" placeholder="Shop No., Main Road, City"
+            class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Owner 4-Digit PIN *</label>
+            <input type="password" id="setup-pin" maxlength="4" inputmode="numeric" placeholder="••••"
+              class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-center text-base font-black tracking-widest focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Confirm PIN *</label>
+            <input type="password" id="setup-pin-confirm" maxlength="4" inputmode="numeric" placeholder="••••"
+              class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-center text-base font-black tracking-widest focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Google Drive Web App URL (Optional)</label>
+          <input type="url" id="setup-cloud-url" placeholder="https://script.google.com/macros/s/.../exec"
+            class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500" />
+        </div>
+      </div>
+
+      <button type="button" onclick="completeFirmSetup()"
+        class="w-full py-3.5 rounded-2xl bg-amber-600 hover:bg-amber-700 active:scale-[0.99] text-white font-extrabold text-sm shadow-lg shadow-amber-600/25 transition">
+        Create Firm & Continue
+      </button>
+
+      <div class="pt-1 border-t border-slate-100 dark:border-slate-800 text-center">
+        <button type="button" id="btn-sync-existing-firm" onclick="syncExistingFirmFromCloud()"
+          class="text-xs font-bold text-amber-600 dark:text-amber-400 hover:underline py-1">
+          Already created on another phone? Sync Existing Firm from Cloud
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       SCREEN 2: HIDDEN PIN LOGIN SCREEN (NO DEMO PINS DISPLAYED)
+       ===================================================================== -->
+  <div id="screen-login" class="hidden min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-100 via-white to-amber-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
+    <div class="w-full max-w-sm bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-xl border border-slate-200 dark:border-slate-800 space-y-5">
+      <div class="text-center space-y-1">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-amber-600 text-white flex items-center justify-center shadow-lg shadow-amber-600/30">
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
+        </div>
+        <h2 id="login-firm-name" class="text-lg font-black pt-1">TilePro Showroom</h2>
+        <p class="text-xs text-slate-500">Enter your private 4-digit PIN</p>
+      </div>
+
+      <!-- Role Toggle -->
+      <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-slate-100 dark:bg-slate-800">
+        <button type="button" id="role-btn-staff" onclick="selectLoginRole('staff')"
+          class="py-2.5 rounded-xl text-xs font-extrabold transition bg-white dark:bg-slate-700 shadow text-amber-600">
+          Staff Login
+        </button>
+        <button type="button" id="role-btn-owner" onclick="selectLoginRole('owner')"
+          class="py-2.5 rounded-xl text-xs font-extrabold transition text-slate-500">
+          Owner Login
+        </button>
+      </div>
+
+      <!-- Masked PIN Input -->
+      <div>
+        <input type="password" id="login-pin-input" maxlength="4" inputmode="numeric" placeholder="••••"
+          onkeydown="if(event.key==='Enter') handlePinLogin()"
+          class="w-full py-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-center text-2xl font-black tracking-[0.6em] focus:outline-none focus:ring-2 focus:ring-amber-500" />
+      </div>
+
+      <!-- Touch PIN Keypad -->
+      <div class="grid grid-cols-3 gap-2">
+        <button type="button" onclick="tapPinKey('1')" class="py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 font-black text-base">1</button>
+        <button type="button" onclick="tapPinKey('2')" class="py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 font-black text-base">2</button>
+        <button type="button" onclick="tapPinKey('3')" class="py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 font-black text-base">3</button>
+        <button type="button" onclick="tapPinKey('4')" class="py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 font-black text-base">4</button>
+        <button type="button" onclick="tapPinKey('5')" class="py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 font-black text-base">5</button>
+        <button type="button" onclick="tapPinKey('6')" class="py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 font-black text-base">6</button>
+        <button type="button" onclick="tapPinKey('7')" class="py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 font-black text-base">7</button>
+        <button type="button" onclick="tapPinKey('8')" class="py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 font-black text-base">8</button>
+        <button type="button" onclick="tapPinKey('9')" class="py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 font-black text-base">9</button>
+        <button type="button" onclick="clearPinKey()" class="py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-extrabold text-slate-500">CLEAR</button>
+        <button type="button" onclick="tapPinKey('0')" class="py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 font-black text-base">0</button>
+        <button type="button" onclick="backspacePinKey()" class="py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 text-xs font-extrabold text-slate-500">⌫</button>
+      </div>
+
+      <button type="button" onclick="handlePinLogin()"
+        class="w-full py-3.5 rounded-2xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-sm shadow-lg shadow-amber-600/25">
+        Unlock Showroom App
+      </button>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       SCREEN 3: MAIN SHOWROOM APP SHELL
+       ===================================================================== -->
+  <div id="screen-app" class="hidden min-h-screen flex flex-col pb-20">
+
+    <!-- Sticky Header -->
+    <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 py-3">
+      <div class="max-w-3xl mx-auto flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h1 id="header-firm-name" class="text-sm sm:text-base font-black truncate">TilePro India</h1>
+          <div class="flex items-center gap-2 text-[11px] text-slate-500">
+            <span id="header-user-badge" class="font-bold text-amber-600">Staff</span>
+            <span>•</span>
+            <span id="header-cloud-status" class="font-semibold">Offline Local</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" onclick="pullStateFromCloud(true)" title="Sync with Google Drive"
+            class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-amber-100 hover:text-amber-700">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+          </button>
+          <button type="button" onclick="toggleDarkMode()" title="Toggle Theme"
+            class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" /></svg>
+          </button>
+          <button type="button" onclick="logoutUser()" title="Lock / Logout"
+            class="px-3 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 text-xs font-extrabold">
+            Lock
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-3xl w-full mx-auto px-3 sm:px-4 pt-4 space-y-4">
+
+      <!-- =====================================================
+           TAB 1: CATALOG (READ-ONLY STOCK BADGE, NO +/- BUTTONS)
+           ===================================================== -->
+      <section id="tab-catalog" class="space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-black">Tile Catalog</h2>
+            <p class="text-xs text-slate-500">Search by design, size, or colour</p>
+          </div>
+          <button type="button" onclick="openTileModal()"
+            class="px-4 py-2.5 rounded-2xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold shadow-md shadow-amber-600/20">
+            + Add Tile
+          </button>
+        </div>
+
+        <!-- Quick Stats -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-3 border border-slate-200 dark:border-slate-800 text-center">
+            <div class="text-[10px] font-bold uppercase text-slate-400">Designs</div>
+            <div id="cat-stat-designs" class="text-lg font-black mt-0.5">0</div>
+          </div>
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-3 border border-slate-200 dark:border-slate-800 text-center">
+            <div class="text-[10px] font-bold uppercase text-slate-400">Total Stock</div>
+            <div id="cat-stat-stock" class="text-lg font-black text-emerald-600 mt-0.5">0 bx</div>
+          </div>
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-3 border border-slate-200 dark:border-slate-800 text-center">
+            <div class="text-[10px] font-bold uppercase text-slate-400">Low Stock</div>
+            <div id="cat-stat-low" class="text-lg font-black text-rose-600 mt-0.5">0</div>
+          </div>
+        </div>
+
+        <!-- Search & Category Filter -->
+        <div class="space-y-2.5">
+          <input type="text" id="catalog-search" oninput="renderCatalog()" placeholder="Search tile name, size (2x4), colour (Ivory, Grey)..."
+            class="w-full px-4 py-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          <div id="catalog-cat-pills" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
+        </div>
+
+        <!-- Tile Grid -->
+        <div id="catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+      </section>
+
+      <!-- =====================================================
+           TAB 2: SMART TILE CALCULATOR
+           ===================================================== -->
+      <section id="tab-calculator" class="hidden space-y-4">
+        <div>
+          <h2 class="text-lg font-black">Smart Tile Calculator</h2>
+          <p class="text-xs text-slate-500">Calculate boxes needed with wastage & custom tile sizes</p>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200 dark:border-slate-800 space-y-3.5 shadow-sm">
+          <!-- Room Area Inputs -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Room Length (ft)</label>
+              <input type="number" id="calc-len" value="12" min="0" step="0.1" oninput="calculateTileNeeds()"
+                class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Room Width (ft)</label>
+              <input type="number" id="calc-wid" value="10" min="0" step="0.1" oninput="calculateTileNeeds()"
+                class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Wastage (%)</label>
+              <input type="number" id="calc-wastage" value="10" min="0" max="50" oninput="calculateTileNeeds()"
+                class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Tile Source</label>
+              <select id="calc-source" onchange="onCalcSourceChange()"
+                class="w-full px-3 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold">
+                <option value="catalog">Select Catalog Tile</option>
+                <option value="custom">Custom Tile Size</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Catalog Tile Picker -->
+          <div id="calc-catalog-wrap">
+            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Choose Tile from Catalog</label>
+            <select id="calc-tile-select" onchange="calculateTileNeeds()"
+              class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold"></select>
+          </div>
+
+          <!-- Custom Tile Size Inputs -->
+          <div id="calc-custom-wrap" class="hidden space-y-2.5 p-3 rounded-2xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40">
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Tile L</label>
+                <input type="number" id="calc-custom-l" value="24" min="1" step="0.1" oninput="calculateTileNeeds()"
+                  class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Tile W</label>
+                <input type="number" id="calc-custom-w" value="48" min="1" step="0.1" oninput="calculateTileNeeds()"
+                  class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Unit</label>
+                <select id="calc-custom-unit" onchange="calculateTileNeeds()"
+                  class="w-full px-2.5 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold">
+                  <option value="in">Inches</option>
+                  <option value="ft">Feet</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Pieces / Box</label>
+                <input type="number" id="calc-custom-pcs" value="2" min="1" oninput="calculateTileNeeds()"
+                  class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold" />
+              </div>
+              <div>
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Rate / Box (₹)</label>
+                <input type="number" id="calc-custom-rate" value="800" min="0" oninput="calculateTileNeeds()"
+                  class="w-full px-3 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Result Card -->
+        <div class="rounded-3xl p-5 bg-slate-900 text-white shadow-xl space-y-4">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Boxes Required</div>
+              <div id="calc-res-boxes" class="text-3xl font-black text-amber-400 mt-0.5">0 Boxes</div>
+              <div id="calc-res-sqft" class="text-xs text-slate-300 mt-1">0 sq.ft (incl. wastage)</div>
+            </div>
+            <div class="text-right">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Est. Cost</div>
+              <div id="calc-res-cost" class="text-xl font-black text-emerald-400 mt-0.5">₹0</div>
+              <div id="calc-res-box-cov" class="text-[11px] text-slate-400 mt-1">16 sq.ft / box</div>
+            </div>
+          </div>
+          <button type="button" onclick="sendCalcToBill()"
+            class="w-full py-3 rounded-2xl bg-amber-600 hover:bg-amber-500 text-white font-extrabold text-sm">
+            Send Calculated Boxes to Bill →
+          </button>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           TAB 3: QUICK BILLING (NO GST, NO COMPOSITION LINE)
+           ===================================================== -->
+      <section id="tab-billing" class="hidden space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-black">Quick Billing</h2>
+            <p class="text-xs text-slate-500">Create bills, select payment mode, view, print or share</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-xl bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 text-[10px] font-extrabold">
+            BILL OF SUPPLY
+          </span>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <input type="text" id="bill-cust-name" placeholder="Customer Name"
+              class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold" />
+            <input type="tel" id="bill-cust-phone" placeholder="Customer Mobile / WhatsApp"
+              class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <input type="text" id="bill-cust-address" placeholder="Customer / Site Delivery Address"
+              class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold" />
+            <select id="bill-payment-mode"
+              class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold">
+              <option value="Cash">Payment Mode: Cash</option>
+              <option value="UPI / Online">Payment Mode: UPI / Online</option>
+              <option value="Bank Transfer">Payment Mode: Bank Transfer</option>
+              <option value="Card">Payment Mode: Card</option>
+              <option value="Cheque">Payment Mode: Cheque</option>
+              <option value="Credit / Udhaar">Payment Mode: Credit / Udhaar</option>
+            </select>
+          </div>
+
+          <!-- Quick Add Tile to Bill -->
+          <div class="flex gap-2">
+            <select id="bill-quick-tile"
+              class="flex-1 px-3 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold"></select>
+            <button type="button" onclick="addSelectedTileToBill()"
+              class="px-4 py-2.5 rounded-2xl bg-slate-900 dark:bg-amber-600 text-white text-xs font-extrabold shrink-0">
+              + Add
+            </button>
+          </div>
+
+          <!-- Line Items -->
+          <div id="bill-items-list" class="space-y-2"></div>
+
+          <!-- Discount & Transport -->
+          <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Discount (₹)</label>
+              <input type="number" id="bill-discount" value="0" min="0" oninput="renderBillTotals()"
+                class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-400 uppercase mb-1">Transport / Loading (₹)</label>
+              <input type="number" id="bill-transport" value="0" min="0" oninput="renderBillTotals()"
+                class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold" />
+            </div>
+          </div>
+
+          <!-- Grand Total -->
+          <div class="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 flex items-center justify-between">
+            <div>
+              <div class="text-[11px] font-bold text-slate-500">Grand Total</div>
+              <div id="bill-total-boxes" class="text-xs font-extrabold text-slate-700 dark:text-slate-300">0 boxes</div>
+            </div>
+            <div id="bill-grand-total" class="text-2xl font-black text-amber-700 dark:text-amber-400">₹0</div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" onclick="previewCurrentBill()"
+              class="py-3 rounded-2xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 font-extrabold text-xs">
+              View Bill
+            </button>
+            <button type="button" onclick="saveBillToSaleBook()"
+              class="py-3 rounded-2xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-xs shadow-md shadow-amber-600/20">
+              Save Sale & Deduct Stock
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           TAB 4: BOOKS (SALE, PURCHASE, STOCK STATUS, CUSTOMERS)
+           ===================================================== -->
+      <section id="tab-books" class="hidden space-y-4">
+        <div class="grid grid-cols-4 gap-1.5 p-1 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+          <button type="button" id="subtab-btn-sales" onclick="switchBookSubtab('sales')" class="py-2 rounded-xl text-[11px] font-extrabold bg-amber-600 text-white">Sale Book</button>
+          <button type="button" id="subtab-btn-purchases" onclick="switchBookSubtab('purchases')" class="py-2 rounded-xl text-[11px] font-extrabold text-slate-500">Purchase</button>
+          <button type="button" id="subtab-btn-stock" onclick="switchBookSubtab('stock')" class="py-2 rounded-xl text-[11px] font-extrabold text-slate-500">Stock</button>
+          <button type="button" id="subtab-btn-customers" onclick="switchBookSubtab('customers')" class="py-2 rounded-xl text-[11px] font-extrabold text-slate-500">Customers</button>
+        </div>
+
+        <!-- Sub-tab 1: Sale Book -->
+        <div id="book-sub-sales" class="space-y-3">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800">
+              <div class="text-[10px] font-bold uppercase text-slate-400">Total Sales Revenue</div>
+              <div id="salebook-total-rev" class="text-lg font-black text-emerald-600 mt-0.5">₹0</div>
+            </div>
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800">
+              <div class="text-[10px] font-bold uppercase text-slate-400">Total Boxes Sold</div>
+              <div id="salebook-total-boxes" class="text-lg font-black text-amber-600 mt-0.5">0 bx</div>
+            </div>
+          </div>
+          <div id="salebook-list" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Sub-tab 2: Purchase Book -->
+        <div id="book-sub-purchases" class="hidden space-y-3">
+          <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200 dark:border-slate-800 space-y-2.5">
+            <h3 class="text-xs font-black uppercase text-slate-500">Record Supplier / Factory Purchase</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input type="text" id="pur-supplier" placeholder="Supplier / Factory Name *"
+                class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold" />
+              <input type="text" id="pur-invno" placeholder="Invoice / Challan No."
+                class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold" />
+            </div>
+            <select id="pur-tile"
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold"></select>
+            <div class="grid grid-cols-2 gap-2">
+              <input type="number" id="pur-boxes" placeholder="Boxes Purchased" min="1" value="50"
+                class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold" />
+              <input type="number" id="pur-rate" placeholder="Rate / Box (₹)" min="0" value="450"
+                class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold" />
+            </div>
+            <label class="flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300 pt-1">
+              <input type="checkbox" id="pur-add-stock" checked class="w-4 h-4 accent-amber-600 rounded" />
+              Add boxes to live stock automatically
+            </label>
+            <button type="button" onclick="savePurchaseEntry()"
+              class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold">
+              + Save Purchase Entry
+            </button>
+          </div>
+          <div id="purchasebook-list" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Sub-tab 3: Stock Status (Dedicated Audited +/- Screen) -->
+        <div id="book-sub-stock" class="hidden space-y-2.5">
+          <div class="text-xs text-slate-500 px-1">All manual stock adjustments are logged in the Owner Live Audit Trail.</div>
+          <div id="stock-status-list" class="space-y-2"></div>
+        </div>
+
+        <!-- Sub-tab 4: Customer History -->
+        <div id="book-sub-customers" class="hidden space-y-2.5">
+          <div id="customer-history-list" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           TAB 5: OWNER LIVE DASHBOARD (OWNER ONLY)
+           ===================================================== -->
+      <section id="tab-owner" class="hidden space-y-4">
+        <div>
+          <h2 class="text-lg font-black">Owner Live Control</h2>
+          <p class="text-xs text-slate-500">Firm settings, staff audit trail, backup & cloud sync</p>
+        </div>
+
+        <!-- Summary Cards -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
+            <div class="text-[10px] font-bold uppercase text-slate-400">Total Sales</div>
+            <div id="owner-stat-sales" class="text-xl font-black text-emerald-600 mt-1">₹0</div>
+          </div>
+          <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800">
+            <div class="text-[10px] font-bold uppercase text-slate-400">Total Purchases</div>
+            <div id="owner-stat-purchases" class="text-xl font-black text-sky-600 mt-1">₹0</div>
+          </div>
+        </div>
+
+        <!-- Firm Profile & GSTIN Settings -->
+        <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200 dark:border-slate-800 space-y-2.5">
+          <h3 class="text-xs font-black uppercase text-slate-500">Firm Profile & GSTIN Settings</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input type="text" id="owner-shop-name" placeholder="Firm / Showroom Name"
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold" />
+            <input type="text" id="owner-shop-gstin" placeholder="GSTIN (Optional - printed on bill)"
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold uppercase" />
+            <input type="tel" id="owner-shop-phone" placeholder="Showroom Mobile / WhatsApp"
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold" />
+            <input type="text" id="owner-shop-address" placeholder="Showroom Address"
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold" />
+          </div>
+          <button type="button" onclick="saveFirmSettingsFromOwner()"
+            class="w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold">
+            Save Firm & GSTIN Details
+          </button>
+        </div>
+
+        <!-- Staff Logins & PINs (Masked) -->
+        <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200 dark:border-slate-800 space-y-3">
+          <h3 class="text-xs font-black uppercase text-slate-500">Staff Logins & PINs</h3>
+          <div id="owner-staff-list" class="space-y-2"></div>
+          <div class="flex gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <input type="text" id="new-staff-name" placeholder="Staff Name"
+              class="flex-1 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold" />
+            <input type="password" id="new-staff-pin" maxlength="4" inputmode="numeric" placeholder="PIN"
+              class="w-20 px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-center text-xs font-black" />
+            <button type="button" onclick="addStaffMember()"
+              class="px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-amber-600 text-white text-xs font-extrabold">
+              + Add
+            </button>
+          </div>
+        </div>
+
+        <!-- Change Owner PIN via OTP -->
+        <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200 dark:border-slate-800 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-xs font-black uppercase text-slate-500">Change Owner PIN via OTP</h3>
+            <button type="button" onclick="generateOwnerOtp()"
+              class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold">
+              Generate OTP
+            </button>
+          </div>
+          <div id="owner-otp-panel" class="hidden space-y-2.5">
+            <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 flex items-center justify-between gap-2">
+              <div class="text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                Offline Fallback OTP: <span id="owner-otp-display" class="font-black tracking-widest"></span>
+              </div>
+              <button type="button" onclick="sendOtpViaWhatsApp()"
+                class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[10px] font-extrabold">
+                Send WhatsApp
+              </button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <input type="text" id="owner-otp-input" maxlength="6" inputmode="numeric" placeholder="Enter 6-Digit OTP"
+                class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold" />
+              <input type="password" id="owner-new-pin-input" maxlength="4" inputmode="numeric" placeholder="New 4-Digit PIN"
+                class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold" />
+            </div>
+            <button type="button" onclick="verifyOtpAndChangeOwnerPin()"
+              class="w-full py-2.5 rounded-xl bg-slate-900 dark:bg-amber-600 text-white text-xs font-extrabold">
+              Verify OTP & Update Owner PIN
+            </button>
+          </div>
+        </div>
+
+        <!-- Take Backup & Restore -->
+        <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200 dark:border-slate-800 space-y-2.5">
+          <h3 class="text-xs font-black uppercase text-slate-500">Take Backup & Restore</h3>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="downloadJsonBackup()"
+              class="py-2.5 rounded-xl bg-slate-900 dark:bg-slate-700 text-white text-xs font-extrabold">
+              Download JSON Backup
+            </button>
+            <label class="py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-center text-xs font-extrabold cursor-pointer">
+              Restore JSON File
+              <input type="file" accept=".json,application/json" onchange="restoreJsonBackup(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Google Drive Cloud Sync -->
+        <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200 dark:border-slate-800 space-y-2.5">
+          <h3 class="text-xs font-black uppercase text-slate-500">Google Drive (15 GB) Cloud Sync</h3>
+          <input type="url" id="owner-cloud-url" placeholder="https://script.google.com/macros/s/.../exec"
+            class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold" />
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="saveCloudConfigFromOwner()"
+              class="py-2.5 rounded-xl bg-amber-600 text-white text-xs font-extrabold">
+              Save & Push Cloud
+            </button>
+            <button type="button" onclick="pullStateFromCloud(true)"
+              class="py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-extrabold">
+              Pull from Cloud
+            </button>
+          </div>
+        </div>
+
+        <!-- Detailed Staff Edit Audit Trail -->
+        <div class="bg-white dark:bg-slate-900 rounded-3xl p-4 border border-slate-200 dark:border-slate-800 space-y-2.5">
+          <h3 class="text-xs font-black uppercase text-slate-500">Live Staff Edit & Activity Audit Trail</h3>
+          <div id="owner-audit-feed" class="space-y-2 max-h-96 overflow-y-auto pr-1"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800">
+      <div class="max-w-3xl mx-auto flex items-center justify-around py-1.5 px-1">
+        <button type="button" id="nav-catalog" onclick="switchTab('catalog')" class="flex-1 flex flex-col items-center py-1.5 rounded-xl text-amber-600">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zm10 0a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" /></svg>
+          <span class="text-[10px] font-extrabold mt-0.5">Catalog</span>
+        </button>
+        <button type="button" id="nav-calculator" onclick="switchTab('calculator')" class="flex-1 flex flex-col items-center py-1.5 rounded-xl text-slate-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
+          <span class="text-[10px] font-extrabold mt-0.5">Calc</span>
+        </button>
+        <button type="button" id="nav-billing" onclick="switchTab('billing')" class="flex-1 flex flex-col items-center py-1.5 rounded-xl text-slate-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+          <span class="text-[10px] font-extrabold mt-0.5">Billing</span>
+        </button>
+        <button type="button" id="nav-books" onclick="switchTab('books')" class="flex-1 flex flex-col items-center py-1.5 rounded-xl text-slate-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" /></svg>
+          <span class="text-[10px] font-extrabold mt-0.5">Books</span>
+        </button>
+        <button type="button" id="nav-owner" onclick="switchTab('owner')" class="hidden flex-1 flex flex-col items-center py-1.5 rounded-xl text-slate-400">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
+          <span class="text-[10px] font-extrabold mt-0.5">Owner</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 1: ADD / EDIT TILE (WITH COLOUR WHEEL + DUAL PRICING)
+       ===================================================================== -->
+  <div id="tile-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full sm:max-w-lg bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl p-5 max-h-[92vh] overflow-y-auto space-y-3.5 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 id="tile-modal-title" class="text-base font-black">Add New Tile</h3>
+        <button type="button" onclick="closeTileModal()" class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 font-bold text-xs px-2.5">✕</button>
+      </div>
+      <input type="hidden" id="tm-id" />
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Tile Name *</label>
+          <input type="text" id="tm-name" placeholder="e.g., Statuario Royale Gold"
+            class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Category</label>
+            <select id="tm-category" class="w-full px-3 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold">
+              <option>Vitrified</option><option>Floor</option><option>Wall</option>
+              <option>Bathroom</option><option>Kitchen</option><option>Outdoor</option><option>Parking</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Finish</label>
+            <select id="tm-finish" class="w-full px-3 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold">
+              <option>Glossy</option><option>Matte</option><option>Satin</option><option>Rustic</option><option>Sugar</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Size Preset + Custom -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Tile Size</label>
+            <select id="tm-size-preset" onchange="onTileSizePresetChange()"
+              class="w-full px-3 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold">
+              <option value="2x4 ft|16">2×4 ft (16 sqft/bx)</option>
+              <option value="2x2 ft|16">2×2 ft (16 sqft/bx)</option>
+              <option value="1x1.5 ft|9">1×1.5 ft (9 sqft/bx)</option>
+              <option value="1x1 ft|10">1×1 ft (10 sqft/bx)</option>
+              <option value="4x4 ft|32">4×4 ft (32 sqft/bx)</option>
+              <option value="custom">Custom Size...</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Sq.Ft / Box</label>
+            <input type="number" id="tm-sqft" value="16" min="0.1" step="0.1" oninput="syncDualPrice('sqft')"
+              class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold" />
+          </div>
+        </div>
+        <div id="tm-custom-size-wrap" class="hidden">
+          <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Custom Size Label</label>
+          <input type="text" id="tm-custom-size" placeholder="e.g., 800x1600 mm"
+            class="w-full px-3.5 py-2 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold" />
+        </div>
+
+        <!-- Dual Pricing (Auto-Synced) -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Price / Sq.Ft (₹)</label>
+            <input type="number" id="tm-rate-sqft" value="55" min="0" step="0.5" oninput="syncDualPrice('sqft')"
+              class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Price / Box (₹)</label>
+            <input type="number" id="tm-rate-box" value="880" min="0" step="1" oninput="syncDualPrice('box')"
+              class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold" />
+          </div>
+        </div>
+
+        <!-- Colour Wheel Picker + Quick Swatches -->
+        <div class="space-y-2 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+          <label class="block text-[11px] font-bold text-slate-500 uppercase">Colour / Shade Picker</label>
+          <div class="flex items-center gap-2">
+            <input type="color" id="tm-color-hex" value="#F5F0DC" oninput="onColorWheelInput()"
+              class="w-11 h-10 rounded-xl cursor-pointer border border-slate-300 dark:border-slate-600 bg-transparent p-0.5 shrink-0" />
+            <input type="text" id="tm-color-name" value="Ivory" placeholder="Colour / Shade Name"
+              class="flex-1 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold" />
+          </div>
+          <div id="tm-color-swatches" class="flex flex-wrap gap-1.5 pt-1"></div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Opening / Current Stock (Boxes)</label>
+          <input type="number" id="tm-stock" value="50" min="0"
+            class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold" />
+        </div>
+      </div>
+
+      <button type="button" onclick="saveTileFromModal()"
+        class="w-full py-3 rounded-2xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-sm">
+        Save Tile Design
+      </button>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 2: BILL OF SUPPLY PREVIEW (VIEW, PRINT / PDF, WHATSAPP)
+       ===================================================================== -->
+  <div id="invoice-preview-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full sm:max-w-2xl bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl p-5 max-h-[92vh] flex flex-col gap-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-black">Bill of Supply Preview</h3>
+          <p class="text-[11px] text-slate-500">Ready to View, Print / PDF or Share on WhatsApp</p>
+        </div>
+        <button type="button" onclick="closeBillPreviewModal()" class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 font-bold text-xs px-2.5">✕</button>
+      </div>
+      <div id="invoice-preview-body" class="flex-1 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 text-slate-900"></div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" onclick="printPreviewedBill()"
+          class="py-3 rounded-2xl bg-slate-900 text-white font-extrabold text-xs">
+          Print / Save PDF
+        </button>
+        <button type="button" onclick="sharePreviewedBillWhatsApp()"
+          class="py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs">
+          Share on WhatsApp
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 3: CHANGE STAFF PIN MODAL
+       ===================================================================== -->
+  <div id="staff-pin-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-xs bg-white dark:bg-slate-900 rounded-3xl p-5 space-y-3.5 shadow-2xl">
+      <h3 id="staff-pin-modal-title" class="text-sm font-black">Change Staff PIN</h3>
+      <input type="hidden" id="staff-pin-target-id" />
+      <input type="password" id="staff-pin-new-val" maxlength="4" inputmode="numeric" placeholder="New 4-Digit PIN"
+        class="w-full py-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-center text-xl font-black tracking-widest" />
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" onclick="closeStaffPinModal()" class="py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-extrabold">Cancel</button>
+        <button type="button" onclick="confirmChangeStaffPin()" class="py-2.5 rounded-xl bg-amber-600 text-white text-xs font-extrabold">Save PIN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       APPLICATION LOGIC (SELF-CONTAINED, ZERO EXTERNAL DEPENDENCIES)
+       ===================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // ---------- CONSTANTS & PRESETS ----------
+      const STORAGE_KEY = 'tilepro_india_pwa_v2';
+      const CATEGORIES = ['All', 'Vitrified', 'Floor', 'Wall', 'Bathroom', 'Kitchen', 'Outdoor', 'Parking'];
+      const COLOR_PRESETS = [
+        { name: 'White', hex: '#FFFFFF' },
+        { name: 'Ivory', hex: '#F5F0DC' },
+        { name: 'Beige', hex: '#D8C3A5' },
+        { name: 'Light Grey', hex: '#94A3B8' },
+        { name: 'Charcoal', hex: '#1E293B' },
+        { name: 'Wood Brown', hex: '#8B5A2B' },
+        { name: 'Gold Vein', hex: '#F59E0B' },
+        { name: 'Blue', hex: '#0EA5E9' },
+        { name: 'Terracotta', hex: '#C2410C' }
+      ];
+
+      // ---------- APP STATE ----------
+      let state = {
+        shopProfile: null,
+        cloudUrl: '',
+        tiles: [],
+        quotes: [],
+        purchases: [],
+        staffList: [],
+        activityLogs: []
+      };
+
+      let currentUser = null; // { name, role: 'owner'|'staff' }
+      let loginRole = 'staff';
+      let selectedCategory = 'All';
+      let activeBookSubtab = 'sales';
+      let billItems = [];
+      let previewedBill = null;
+      let generatedOwnerOtp = null;
+      let calcLastResult = { boxes: 0, sqftPerBox: 16, rateBox: 0, rateSqft: 0, tileId: '', name: '', size: '' };
+
+      // ---------- UTILITIES ----------
+      function formatINR(num) {
+        const val = Math.round(Number(num) || 0);
+        return '₹' + val.toLocaleString('en-IN');
+      }
+
+      function nowStamp() {
+        return new Date().toLocaleString('en-IN', {
+          day: '2-digit', month: 'short', year: 'numeric',
+          hour: '2-digit', minute: '2-digit'
+        });
+      }
+
+      function escHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const box = document.getElementById('toast-box');
+        const txt = document.getElementById('toast-text');
+        if (!box || !txt) return;
+        txt.textContent = msg;
+        box.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          box.classList.add('hidden');
+        }, 2800);
+      }
+
+      function seedDefaultData() {
+        state.tiles = [
+          { id: 'tile-1', name: 'Statuario Royale Gold', category: 'Vitrified', size: '2x4 ft', finish: 'Glossy', color: 'White', colorHex: '#F8FAFC', sqftPerBox: 16, pricePerSqft: 68, pricePerBox: 1088, stockBoxes: 85 },
+          { id: 'tile-2', name: 'Kajaria Crema Marfil', category: 'Floor', size: '2x2 ft', finish: 'Glossy', color: 'Ivory', colorHex: '#F5F0DC', sqftPerBox: 16, pricePerSqft: 44, pricePerBox: 704, stockBoxes: 140 },
+          { id: 'tile-3', name: 'Nordic Slate Charcoal', category: 'Bathroom', size: '1x1.5 ft', finish: 'Matte', color: 'Charcoal', colorHex: '#1E293B', sqftPerBox: 9, pricePerSqft: 42, pricePerBox: 378, stockBoxes: 12 },
+          { id: 'tile-4', name: 'Burma Teak Wood Plank', category: 'Floor', size: '2x4 ft', finish: 'Satin', color: 'Wood Brown', colorHex: '#8B5A2B', sqftPerBox: 16, pricePerSqft: 74, pricePerBox: 1184, stockBoxes: 48 },
+          { id: 'tile-5', name: 'Heavy Duty Cobble Stone', category: 'Parking', size: '1x1 ft', finish: 'Rustic', color: 'Terracotta', colorHex: '#C2410C', sqftPerBox: 10, pricePerSqft: 38, pricePerBox: 380, stockBoxes: 210 }
+        ];
+        state.staffList = [
+          { id: 'staff-1', name: 'Ramesh (Counter 1)', pin: '1111' },
+          { id: 'staff-2', name: 'Suresh (Godown)', pin: '2222' }
+        ];
+      }
+
+      function loadLocalState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === 'object') {
+              state = Object.assign(state, parsed);
+              if (!Array.isArray(state.tiles)) state.tiles = [];
+              if (!Array.isArray(state.quotes)) state.quotes = [];
+              if (!Array.isArray(state.purchases)) state.purchases = [];
+              if (!Array.isArray(state.staffList)) state.staffList = [];
+              if (!Array.isArray(state.activityLogs)) state.activityLogs = [];
+              return;
+            }
+          }
+        } catch (e) {
+          console.error('Load state error:', e);
+        }
+        seedDefaultData();
+      }
+
+      function saveLocalState(pushCloud) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          console.error('Save state error:', e);
+        }
+        if (pushCloud && state.cloudUrl) {
+          pushStateToCloud();
+        }
+      }
+
+      function logActivity(action, detail) {
+        state.activityLogs.unshift({
+          id: 'log-' + Date.now(),
+          actor: currentUser ? currentUser.name : 'System',
+          role: currentUser ? currentUser.role : 'system',
+          action: action,
+          detail: detail,
+          time: nowStamp()
+        });
+        if (state.activityLogs.length > 150) state.activityLogs.length = 150;
+        saveLocalState(true);
+      }
+
+      // ---------- GOOGLE DRIVE CLOUD SYNC ----------
+      function updateCloudBadge(connected) {
+        const el = document.getElementById('header-cloud-status');
+        if (!el) return;
+        if (!state.cloudUrl) {
+          el.textContent = 'Offline Local';
+          el.className = 'font-semibold text-slate-400';
+        } else if (connected) {
+          el.textContent = 'Google Drive Synced';
+          el.className = 'font-bold text-emerald-600';
+        } else {
+          el.textContent = 'Cloud Configured';
+          el.className = 'font-semibold text-amber-600';
+        }
+      }
+
+      async function pushStateToCloud() {
+        if (!state.cloudUrl) return false;
+        try {
+          await fetch(state.cloudUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              shopProfile: state.shopProfile,
+              tiles: state.tiles,
+              quotes: state.quotes,
+              purchases: state.purchases,
+              staffList: state.staffList,
+              activityLogs: state.activityLogs,
+              updatedAt: Date.now()
+            })
+          });
+          updateCloudBadge(true);
+          return true;
+        } catch (e) {
+          updateCloudBadge(false);
+          return false;
+        }
+      }
+
+      async function pullStateFromCloud(notify) {
+        if (!state.cloudUrl) {
+          if (notify) showToast('Set Google Drive URL in Owner tab first');
+          return false;
+        }
+        try {
+          const sep = state.cloudUrl.indexOf('?') >= 0 ? '&' : '?';
+          const res = await fetch(state.cloudUrl + sep + 'action=get');
+          const data = await res.json();
+          if (data && typeof data === 'object' && Object.keys(data).length > 0 && !data.error) {
+            if (data.shopProfile) state.shopProfile = data.shopProfile;
+            if (Array.isArray(data.tiles)) state.tiles = data.tiles;
+            if (Array.isArray(data.quotes)) state.quotes = data.quotes;
+            if (Array.isArray(data.purchases)) state.purchases = data.purchases;
+            if (Array.isArray(data.staffList)) state.staffList = data.staffList;
+            if (Array.isArray(data.activityLogs)) state.activityLogs = data.activityLogs;
+            saveLocalState(false);
+            updateCloudBadge(true);
+            refreshAllViews();
+            if (notify) showToast('Synced from Google Drive!');
+            return true;
+          }
+          if (notify) showToast('Cloud file is empty or invalid');
+          return false;
+        } catch (e) {
+          updateCloudBadge(false);
+          if (notify) showToast('Could not reach Google Drive URL');
+          return false;
+        }
+      }
+
+      // ---------- SCREEN ROUTING ----------
+      function showScreen(name) {
+        document.getElementById('screen-setup').classList.toggle('hidden', name !== 'setup');
+        document.getElementById('screen-login').classList.toggle('hidden', name !== 'login');
+        document.getElementById('screen-app').classList.toggle('hidden', name !== 'app');
+      }
+
+      function completeFirmSetup() {
+        const name = (document.getElementById('setup-firm-name').value || '').trim();
+        const gstin = (document.getElementById('setup-gstin').value || '').trim().toUpperCase();
+        const phone = (document.getElementById('setup-phone').value || '').trim();
+        const address = (document.getElementById('setup-address').value || '').trim();
+        const pin = (document.getElementById('setup-pin').value || '').trim();
+        const confirmPin = (document.getElementById('setup-pin-confirm').value || '').trim();
+        const cloudUrl = (document.getElementById('setup-cloud-url').value || '').trim();
+
+        if (!name) return showToast('Enter Firm / Showroom Name');
+        if (!/^\d{4}$/.test(pin)) return showToast('Enter a valid 4-digit Owner PIN');
+        if (pin !== confirmPin) return showToast('Owner PINs do not match');
+
+        state.shopProfile = { name: name, gstin: gstin, phone: phone, address: address, ownerPin: pin };
+        if (cloudUrl) state.cloudUrl = cloudUrl;
+        saveLocalState(true);
+        document.getElementById('login-firm-name').textContent = name;
+        showScreen('login');
+        showToast('Firm created! Unlock with your PIN.');
+      }
+
+      async function syncExistingFirmFromCloud() {
+        const url = (document.getElementById('setup-cloud-url').value || '').trim();
+        if (!url) return showToast('Paste your Google Drive Web App URL above first');
+        const btn = document.getElementById('btn-sync-existing-firm');
+        btn.textContent = 'Syncing from Cloud...';
+        state.cloudUrl = url;
+        const ok = await pullStateFromCloud(false);
+        btn.textContent = 'Already created on another phone? Sync Existing Firm from Cloud';
+        if (ok && state.shopProfile && state.shopProfile.name) {
+          document.getElementById('login-firm-name').textContent = state.shopProfile.name;
+          showScreen('login');
+          showToast('Firm synced! Enter your PIN to login.');
+        } else {
+          showToast('No existing firm found at that Cloud URL');
+        }
+      }
+
+      // ---------- LOGIN LOGIC ----------
+      function selectLoginRole(role) {
+        loginRole = role;
+        const staffBtn = document.getElementById('role-btn-staff');
+        const ownerBtn = document.getElementById('role-btn-owner');
+        if (role === 'staff') {
+          staffBtn.className = 'py-2.5 rounded-xl text-xs font-extrabold transition bg-white dark:bg-slate-700 shadow text-amber-600';
+          ownerBtn.className = 'py-2.5 rounded-xl text-xs font-extrabold transition text-slate-500';
+        } else {
+          ownerBtn.className = 'py-2.5 rounded-xl text-xs font-extrabold transition bg-white dark:bg-slate-700 shadow text-amber-600';
+          staffBtn.className = 'py-2.5 rounded-xl text-xs font-extrabold transition text-slate-500';
+        }
+        clearPinKey();
+      }
+
+      function tapPinKey(digit) {
+        const inp = document.getElementById('login-pin-input');
+        if (inp.value.length < 4) inp.value += digit;
+      }
+
+      function clearPinKey() {
+        document.getElementById('login-pin-input').value = '';
+      }
+
+      function backspacePinKey() {
+        const inp = document.getElementById('login-pin-input');
+        inp.value = inp.value.slice(0, -1);
+      }
+
+      function handlePinLogin() {
+        const pin = (document.getElementById('login-pin-input').value || '').trim();
+        if (!state.shopProfile) return showScreen('setup');
+
+        if (loginRole === 'owner') {
+          if (pin === state.shopProfile.ownerPin) {
+            currentUser = { name: 'Owner', role: 'owner' };
+          } else {
+            clearPinKey();
+            return showToast('Invalid Owner PIN');
+          }
+        } else {
+          const found = state.staffList.find(function (s) { return s.pin === pin; });
+          if (found) {
+            currentUser = { name: found.name, role: 'staff' };
+          } else {
+            clearPinKey();
+            return showToast('Invalid Staff PIN');
+          }
+        }
+
+        clearPinKey();
+        document.getElementById('header-firm-name').textContent = state.shopProfile.name;
+        document.getElementById('header-user-badge').textContent = currentUser.name + ' (' + currentUser.role.toUpperCase() + ')';
+        document.getElementById('nav-owner').classList.toggle('hidden', currentUser.role !== 'owner');
+        updateCloudBadge(Boolean(state.cloudUrl));
+        logActivity('LOGIN', currentUser.name + ' logged in');
+        showScreen('app');
+        switchTab('catalog');
+        refreshAllViews();
+      }
+
+      function logoutUser() {
+        currentUser = null;
+        document.getElementById('login-firm-name').textContent = (state.shopProfile && state.shopProfile.name) || 'TilePro Showroom';
+        showScreen('login');
+      }
+
+      function toggleDarkMode() {
+        document.documentElement.classList.toggle('dark');
+      }
+
+      // ---------- NAVIGATION ----------
+      function switchTab(tabName) {
+        const tabs = ['catalog', 'calculator', 'billing', 'books', 'owner'];
+        tabs.forEach(function (t) {
+          const sec = document.getElementById('tab-' + t);
+          const btn = document.getElementById('nav-' + t);
+          if (sec) sec.classList.toggle('hidden', t !== tabName);
+          if (btn) {
+            btn.classList.toggle('text-amber-600', t === tabName);
+            btn.classList.toggle('text-slate-400', t !== tabName);
+          }
+        });
+        if (tabName === 'catalog') renderCatalog();
+        if (tabName === 'calculator') renderCalculatorDropdown();
+        if (tabName === 'billing') renderBillingTab();
+        if (tabName === 'books') renderBooksTab();
+        if (tabName === 'owner' && currentUser && currentUser.role === 'owner') renderOwnerDashboard();
+      }
+
+      function refreshAllViews() {
+        renderCatalog();
+        renderCalculatorDropdown();
+        renderBillingTab();
+        renderBooksTab();
+        if (currentUser && currentUser.role === 'owner') renderOwnerDashboard();
+      }
+
+      // ---------- TAB 1: CATALOG ----------
+      function renderCatalog() {
+        const pillsWrap = document.getElementById('catalog-cat-pills');
+        pillsWrap.innerHTML = CATEGORIES.map(function (c) {
+          const active = c === selectedCategory;
+          return '<button type="button" onclick="selectCatalogCategory(\'' + c + '\')" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold shrink-0 transition ' +
+            (active ? 'bg-amber-600 text-white' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300') + '">' + c + '</button>';
+        }).join('');
+
+        const totalBoxes = state.tiles.reduce(function (s, t) { return s + (Number(t.stockBoxes) || 0); }, 0);
+        const lowCount = state.tiles.filter(function (t) { return (Number(t.stockBoxes) || 0) < 15; }).length;
+        document.getElementById('cat-stat-designs').textContent = state.tiles.length;
+        document.getElementById('cat-stat-stock').textContent = totalBoxes + ' bx';
+        document.getElementById('cat-stat-low').textContent = lowCount;
+
+        const q = (document.getElementById('catalog-search').value || '').trim().toLowerCase();
+        const filtered = state.tiles.filter(function (t) {
+          const catOk = selectedCategory === 'All' || t.category === selectedCategory;
+          const qOk = !q ||
+            (t.name || '').toLowerCase().includes(q) ||
+            (t.size || '').toLowerCase().includes(q) ||
+            (t.color || '').toLowerCase().includes(q) ||
+            (t.finish || '').toLowerCase().includes(q);
+          return catOk && qOk;
+        });
+
+        const grid = document.getElementById('catalog-grid');
+        if (filtered.length === 0) {
+          grid.innerHTML = '<div class="col-span-full text-center py-10 text-xs text-slate-400">No tiles match your search.</div>';
+          return;
+        }
+
+        grid.innerHTML = filtered.map(function (t) {
+          const stock = Number(t.stockBoxes) || 0;
+          const badgeClass = stock <= 0
+            ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
+            : stock < 15
+              ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+              : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300';
+          const stockLabel = stock <= 0 ? 'Out of Stock' : stock + ' Boxes';
+
+          return (
+            '<div class="bg-white dark:bg-slate-900 rounded-3xl p-3.5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between gap-3">' +
+              '<div class="flex items-start gap-3">' +
+                '<div class="w-14 h-14 rounded-2xl border border-slate-300 dark:border-slate-700 shrink-0 relative shadow-inner" style="background:' + escHtml(t.colorHex || '#F5F0DC') + ';">' +
+                  '<span class="absolute bottom-1 left-1 px-1.5 py-0.5 rounded-md bg-black/65 text-white text-[9px] font-bold">' + escHtml(t.size) + '</span>' +
+                '</div>' +
+                '<div class="flex-1 min-w-0">' +
+                  '<div class="flex items-start justify-between gap-1">' +
+                    '<div class="text-[10px] font-extrabold uppercase text-amber-600 truncate">' + escHtml(t.category) + ' • ' + escHtml(t.finish) + ' • ' + escHtml(t.color || 'Standard') + '</div>' +
+                    '<button type="button" onclick="openTileModal(\'' + t.id + '\')" class="text-[11px] font-bold text-slate-400 hover:text-amber-600 px-1">Edit</button>' +
+                  '</div>' +
+                  '<div class="font-black text-sm truncate">' + escHtml(t.name) + '</div>' +
+                  '<div class="flex flex-wrap items-center gap-1.5 mt-1.5">' +
+                    '<span class="px-2 py-0.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 text-[11px] font-extrabold">₹' + Number(t.pricePerSqft).toFixed(1) + '/sq.ft</span>' +
+                    '<span class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11px] font-bold">₹' + Math.round(t.pricePerBox) + '/bx</span>' +
+                    '<span class="px-2 py-0.5 rounded-lg text-[11px] font-extrabold ' + badgeClass + '">' + stockLabel + '</span>' +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-slate-800">' +
+                '<span class="text-[11px] text-slate-400 font-semibold">' + t.sqftPerBox + ' sq.ft/box</span>' +
+                '<div class="flex gap-1.5">' +
+                  '<button type="button" onclick="sendTileToCalculator(\'' + t.id + '\')" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-extrabold">Calculate</button>' +
+                  '<button type="button" onclick="addTileDirectToBill(\'' + t.id + '\')" class="px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-extrabold">+ Add to Bill</button>' +
+                '</div>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      function selectCatalogCategory(cat) {
+        selectedCategory = cat;
+        renderCatalog();
+      }
+
+      // ---------- ADD / EDIT TILE MODAL ----------
+      function renderColorSwatches() {
+        const wrap = document.getElementById('tm-color-swatches');
+        wrap.innerHTML = COLOR_PRESETS.map(function (c) {
+          return '<button type="button" onclick="pickColorPreset(\'' + c.name + '\',\'' + c.hex + '\')" ' +
+            'class="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] font-bold">' +
+            '<span class="w-3.5 h-3.5 rounded-full border border-slate-300" style="background:' + c.hex + ';"></span>' + c.name + '</button>';
+        }).join('');
+      }
+
+      function pickColorPreset(name, hex) {
+        document.getElementById('tm-color-hex').value = hex;
+        document.getElementById('tm-color-name').value = name;
+      }
+
+      function onColorWheelInput() {
+        const hex = document.getElementById('tm-color-hex').value.toUpperCase();
+        const nameInp = document.getElementById('tm-color-name');
+        if (!nameInp.value.trim() || nameInp.value.startsWith('Custom (')) {
+          nameInp.value = 'Custom (' + hex + ')';
+        }
+      }
+
+      function onTileSizePresetChange() {
+        const val = document.getElementById('tm-size-preset').value;
+        const customWrap = document.getElementById('tm-custom-size-wrap');
+        if (val === 'custom') {
+          customWrap.classList.remove('hidden');
+        } else {
+          customWrap.classList.add('hidden');
+          const parts = val.split('|');
+          document.getElementById('tm-sqft').value = parts[1] || '16';
+          syncDualPrice('sqft');
+        }
+      }
+
+      function syncDualPrice(changedField) {
+        const sqft = Math.max(0.1, parseFloat(document.getElementById('tm-sqft').value) || 16);
+        const rSqftEl = document.getElementById('tm-rate-sqft');
+        const rBoxEl = document.getElementById('tm-rate-box');
+        if (changedField === 'sqft') {
+          const rSqft = parseFloat(rSqftEl.value) || 0;
+          rBoxEl.value = Math.round(rSqft * sqft);
+        } else {
+          const rBox = parseFloat(rBoxEl.value) || 0;
+          rSqftEl.value = (rBox / sqft).toFixed(2);
+        }
+      }
+
+      function openTileModal(tileId) {
+        renderColorSwatches();
+        const tile = tileId ? state.tiles.find(function (t) { return t.id === tileId; }) : null;
+        document.getElementById('tile-modal-title').textContent = tile ? 'Edit Tile Design' : 'Add New Tile';
+        document.getElementById('tm-id').value = tile ? tile.id : '';
+        document.getElementById('tm-name').value = tile ? tile.name : '';
+        document.getElementById('tm-category').value = tile ? tile.category : 'Vitrified';
+        document.getElementById('tm-finish').value = tile ? tile.finish : 'Glossy';
+        document.getElementById('tm-sqft').value = tile ? tile.sqftPerBox : 16;
+        document.getElementById('tm-rate-sqft').value = tile ? tile.pricePerSqft : 55;
+        document.getElementById('tm-rate-box').value = tile ? Math.round(tile.pricePerBox) : 880;
+        document.getElementById('tm-color-hex').value = (tile && tile.colorHex) || '#F5F0DC';
+        document.getElementById('tm-color-name').value = (tile && tile.color) || 'Ivory';
+        document.getElementById('tm-stock').value = tile ? tile.stockBoxes : 50;
+
+        const presetSel = document.getElementById('tm-size-preset');
+        const matchingOpt = tile ? Array.from(presetSel.options).find(function (o) { return o.value.startsWith(tile.size + '|'); }) : null;
+        if (matchingOpt) {
+          presetSel.value = matchingOpt.value;
+          document.getElementById('tm-custom-size-wrap').classList.add('hidden');
+        } else if (tile) {
+          presetSel.value = 'custom';
+          document.getElementById('tm-custom-size').value = tile.size;
+          document.getElementById('tm-custom-size-wrap').classList.remove('hidden');
+        } else {
+          presetSel.value = '2x4 ft|16';
+          document.getElementById('tm-custom-size-wrap').classList.add('hidden');
+        }
+
+        document.getElementById('tile-modal').classList.remove('hidden');
+      }
+
+      function closeTileModal() {
+        document.getElementById('tile-modal').classList.add('hidden');
+      }
+
+      function saveTileFromModal() {
+        const id = document.getElementById('tm-id').value;
+        const name = (document.getElementById('tm-name').value || '').trim();
+        if (!name) return showToast('Enter Tile Name');
+
+        const presetVal = document.getElementById('tm-size-preset').value;
+        const size = presetVal === 'custom'
+          ? ((document.getElementById('tm-custom-size').value || '').trim() || 'Custom')
+          : presetVal.split('|')[0];
+
+        const sqftPerBox = Math.max(0.1, parseFloat(document.getElementById('tm-sqft').value) || 16);
+        const pricePerSqft = Math.max(0, parseFloat(document.getElementById('tm-rate-sqft').value) || 0);
+        const pricePerBox = Math.max(0, parseFloat(document.getElementById('tm-rate-box').value) || (pricePerSqft * sqftPerBox));
+        const stockBoxes = Math.max(0, parseInt(document.getElementById('tm-stock').value, 10) || 0);
+        const color = (document.getElementById('tm-color-name').value || '').trim() || 'Standard';
+        const colorHex = document.getElementById('tm-color-hex').value || '#F5F0DC';
+
+        const newObj = {
+          id: id || ('tile-' + Date.now()),
+          name: name,
+          category: document.getElementById('tm-category').value,
+          finish: document.getElementById('tm-finish').value,
+          size: size,
+          sqftPerBox: sqftPerBox,
+          pricePerSqft: pricePerSqft,
+          pricePerBox: pricePerBox,
+          color: color,
+          colorHex: colorHex,
+          stockBoxes: stockBoxes
+        };
+
+        if (id) {
+          const idx = state.tiles.findIndex(function (t) { return t.id === id; });
+          if (idx >= 0) {
+            const old = state.tiles[idx];
+            const diffs = [];
+            if (old.name !== newObj.name) diffs.push('Name: "' + old.name + '" → "' + newObj.name + '"');
+            if (old.pricePerSqft !== newObj.pricePerSqft) diffs.push('Sq.Ft Rate: ₹' + old.pricePerSqft + ' → ₹' + newObj.pricePerSqft);
+            if (old.pricePerBox !== newObj.pricePerBox) diffs.push('Box Rate: ₹' + Math.round(old.pricePerBox) + ' → ₹' + Math.round(newObj.pricePerBox));
+            if (old.stockBoxes !== newObj.stockBoxes) diffs.push('Stock: ' + old.stockBoxes + ' → ' + newObj.stockBoxes + ' bx');
+            if (old.color !== newObj.color) diffs.push('Colour: ' + old.color + ' → ' + newObj.color);
+            state.tiles[idx] = newObj;
+            logActivity('EDIT_TILE', 'Edited "' + newObj.name + '": ' + (diffs.length ? diffs.join(', ') : 'Details updated'));
+          }
+        } else {
+          state.tiles.unshift(newObj);
+          logActivity('ADD_TILE', 'Added "' + newObj.name + '" [' + color + '] (' + size + ', ' + stockBoxes + ' bx @ ₹' + Math.round(pricePerBox) + '/bx)');
+        }
+
+        closeTileModal();
+        refreshAllViews();
+        showToast('Tile saved!');
+      }
+
+      // ---------- TAB 2: CALCULATOR ----------
+      function renderCalculatorDropdown() {
+        const sel = document.getElementById('calc-tile-select');
+        const prev = sel.value;
+        sel.innerHTML = state.tiles.map(function (t) {
+          return '<option value="' + t.id + '">' + escHtml(t.name) + ' (' + escHtml(t.size) + ' • ₹' + Math.round(t.pricePerBox) + '/bx)</option>';
+        }).join('');
+        if (prev && state.tiles.some(function (t) { return t.id === prev; })) sel.value = prev;
+        calculateTileNeeds();
+      }
+
+      function onCalcSourceChange() {
+        const src = document.getElementById('calc-source').value;
+        document.getElementById('calc-catalog-wrap').classList.toggle('hidden', src !== 'catalog');
+        document.getElementById('calc-custom-wrap').classList.toggle('hidden', src !== 'custom');
+        calculateTileNeeds();
+      }
+
+      function sendTileToCalculator(tileId) {
+        switchTab('calculator');
+        document.getElementById('calc-source').value = 'catalog';
+        onCalcSourceChange();
+        document.getElementById('calc-tile-select').value = tileId;
+        calculateTileNeeds();
+      }
+
+      function calculateTileNeeds() {
+        const len = Math.max(0, parseFloat(document.getElementById('calc-len').value) || 0);
+        const wid = Math.max(0, parseFloat(document.getElementById('calc-wid').value) || 0);
+        const wastage = Math.max(0, parseFloat(document.getElementById('calc-wastage').value) || 0);
+        const reqSqft = len * wid * (1 + wastage / 100);
+
+        const src = document.getElementById('calc-source').value;
+        let sqftBox = 16, rateBox = 0, rateSqft = 0, tileId = '', name = 'Custom Tile', size = '';
+
+        if (src === 'catalog') {
+          const tid = document.getElementById('calc-tile-select').value;
+          const tile = state.tiles.find(function (t) { return t.id === tid; }) || state.tiles[0];
+          if (tile) {
+            tileId = tile.id;
+            name = tile.name;
+            size = tile.size;
+            sqftBox = tile.sqftPerBox || 16;
+            rateBox = tile.pricePerBox || (tile.pricePerSqft * sqftBox);
+            rateSqft = tile.pricePerSqft || (rateBox / sqftBox);
+          }
+        } else {
+          const cl = Math.max(0.1, parseFloat(document.getElementById('calc-custom-l').value) || 24);
+          const cw = Math.max(0.1, parseFloat(document.getElementById('calc-custom-w').value) || 48);
+          const unit = document.getElementById('calc-custom-unit').value;
+          const pcs = Math.max(1, parseInt(document.getElementById('calc-custom-pcs').value, 10) || 2);
+          const factor = unit === 'in' ? (1 / 12) : 1;
+          sqftBox = Math.max(0.1, (cl * factor) * (cw * factor) * pcs);
+          rateBox = Math.max(0, parseFloat(document.getElementById('calc-custom-rate').value) || 0);
+          rateSqft = rateBox / sqftBox;
+          size = cl + 'x' + cw + ' ' + unit;
+          name = 'Custom Tile (' + size + ')';
+        }
+
+        const boxes = reqSqft > 0 ? Math.ceil(reqSqft / sqftBox) : 0;
+        const estCost = boxes * rateBox;
+        calcLastResult = { boxes: boxes, sqftPerBox: sqftBox, rateBox: rateBox, rateSqft: rateSqft, tileId: tileId, name: name, size: size };
+
+        document.getElementById('calc-res-boxes').textContent = boxes + ' Boxes';
+        document.getElementById('calc-res-sqft').textContent = reqSqft.toFixed(1) + ' sq.ft (incl. ' + wastage + '% wastage)';
+        document.getElementById('calc-res-cost').textContent = formatINR(estCost);
+        document.getElementById('calc-res-box-cov').textContent = sqftBox.toFixed(1) + ' sq.ft / box';
+      }
+
+      function sendCalcToBill() {
+        if (calcLastResult.boxes <= 0) return showToast('Enter room dimensions first');
+        billItems.push({
+          tileId: calcLastResult.tileId,
+          name: calcLastResult.name,
+          size: calcLastResult.size,
+          sqftPerBox: calcLastResult.sqftPerBox,
+          boxes: calcLastResult.boxes,
+          ratePerBox: calcLastResult.rateBox
+        });
+        switchTab('billing');
+        showToast('Added ' + calcLastResult.boxes + ' boxes to Bill!');
+      }
+
+      // ---------- TAB 3: QUICK BILLING ----------
+      function renderBillingTab() {
+        const sel = document.getElementById('bill-quick-tile');
+        sel.innerHTML = state.tiles.map(function (t) {
+          return '<option value="' + t.id + '">' + escHtml(t.name) + ' (' + escHtml(t.size) + ' • ₹' + Math.round(t.pricePerBox) + '/bx • ' + t.stockBoxes + ' bx)</option>';
+        }).join('');
+        renderBillItems();
+      }
+
+      function addTileDirectToBill(tileId) {
+        const tile = state.tiles.find(function (t) { return t.id === tileId; });
+        if (!tile) return;
+        const existing = billItems.find(function (b) { return b.tileId === tile.id; });
+        if (existing) {
+          existing.boxes += 1;
+        } else {
+          billItems.push({
+            tileId: tile.id,
+            name: tile.name,
+            size: tile.size,
+            sqftPerBox: tile.sqftPerBox,
+            boxes: 1,
+            ratePerBox: tile.pricePerBox || (tile.pricePerSqft * tile.sqftPerBox)
+          });
+        }
+        switchTab('billing');
+        showToast('Added ' + tile.name + ' to Bill');
+      }
+
+      function addSelectedTileToBill() {
+        const tid = document.getElementById('bill-quick-tile').value;
+        if (tid) addTileDirectToBill(tid);
+      }
+
+      function updateBillItemBoxes(idx, delta) {
+        if (!billItems[idx]) return;
+        billItems[idx].boxes += delta;
+        if (billItems[idx].boxes <= 0) billItems.splice(idx, 1);
+        renderBillItems();
+      }
+
+      function renderBillItems() {
+        const wrap = document.getElementById('bill-items-list');
+        if (billItems.length === 0) {
+          wrap.innerHTML = '<div class="text-center py-6 text-xs text-slate-400">No tiles added to this bill yet.</div>';
+        } else {
+          wrap.innerHTML = billItems.map(function (it, idx) {
+            const sub = it.boxes * it.ratePerBox;
+            return (
+              '<div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">' +
+                '<div class="min-w-0 flex-1">' +
+                  '<div class="text-xs font-black truncate">' + escHtml(it.name) + '</div>' +
+                  '<div class="text-[11px] text-slate-500">' + escHtml(it.size) + ' • ₹' + Math.round(it.ratePerBox) + '/bx</div>' +
+                '</div>' +
+                '<div class="flex items-center gap-1.5">' +
+                  '<button type="button" onclick="updateBillItemBoxes(' + idx + ',-1)" class="w-7 h-7 rounded-lg bg-white dark:bg-slate-700 font-black text-sm">−</button>' +
+                  '<span class="w-7 text-center text-xs font-black">' + it.boxes + '</span>' +
+                  '<button type="button" onclick="updateBillItemBoxes(' + idx + ',1)" class="w-7 h-7 rounded-lg bg-white dark:bg-slate-700 font-black text-sm">+</button>' +
+                '</div>' +
+                '<div class="text-xs font-black text-amber-600 w-16 text-right">' + formatINR(sub) + '</div>' +
+              '</div>'
+            );
+          }).join('');
+        }
+        renderBillTotals();
+      }
+
+      function getBillTotals() {
+        const subtotal = billItems.reduce(function (s, i) { return s + (i.boxes * i.ratePerBox); }, 0);
+        const totalBoxes = billItems.reduce(function (s, i) { return s + i.boxes; }, 0);
+        const discount = Math.max(0, parseFloat(document.getElementById('bill-discount').value) || 0);
+        const transport = Math.max(0, parseFloat(document.getElementById('bill-transport').value) || 0);
+        const grandTotal = Math.max(0, subtotal - discount + transport);
+        return { subtotal: subtotal, totalBoxes: totalBoxes, discount: discount, transport: transport, grandTotal: grandTotal };
+      }
+
+      function renderBillTotals() {
+        const t = getBillTotals();
+        document.getElementById('bill-total-boxes').textContent = t.totalBoxes + ' boxes';
+        document.getElementById('bill-grand-total').textContent = formatINR(t.grandTotal);
+      }
+
+      function buildCurrentBillObject(idPrefix) {
+        const t = getBillTotals();
+        return {
+          id: idPrefix + '-' + (state.quotes.length + 101),
+          customerName: (document.getElementById('bill-cust-name').value || '').trim() || 'Walk-in Customer',
+          customerPhone: (document.getElementById('bill-cust-phone').value || '').trim(),
+          customerAddress: (document.getElementById('bill-cust-address').value || '').trim(),
+          paymentMode: document.getElementById('bill-payment-mode').value || 'Cash',
+          items: JSON.parse(JSON.stringify(billItems)),
+          subtotal: t.subtotal,
+          discount: t.discount,
+          transport: t.transport,
+          grandTotal: t.grandTotal,
+          totalBoxes: t.totalBoxes,
+          createdBy: currentUser ? currentUser.name : 'Staff',
+          date: nowStamp()
+        };
+      }
+
+      function saveBillToSaleBook() {
+        if (billItems.length === 0) return showToast('Add at least one tile to save sale');
+        const bill = buildCurrentBillObject('INV');
+
+        billItems.forEach(function (item) {
+          if (item.tileId) {
+            const tile = state.tiles.find(function (t) { return t.id === item.tileId; });
+            if (tile) tile.stockBoxes = Math.max(0, (Number(tile.stockBoxes) || 0) - item.boxes);
+          }
+        });
+
+        state.quotes.unshift(bill);
+        logActivity('NEW_SALE', 'Saved Bill ' + bill.id + ' for ' + bill.customerName + ' [' + bill.paymentMode + '] (' + bill.totalBoxes + ' bx • ' + formatINR(bill.grandTotal) + ')');
+
+        billItems = [];
+        document.getElementById('bill-cust-name').value = '';
+        document.getElementById('bill-cust-phone').value = '';
+        document.getElementById('bill-cust-address').value = '';
+        document.getElementById('bill-payment-mode').value = 'Cash';
+        document.getElementById('bill-discount').value = 0;
+        document.getElementById('bill-transport').value = 0;
+        refreshAllViews();
+        showToast('Saved ' + bill.id + ' & deducted stock!');
+      }
+
+      // ---------- BILL PREVIEW, PRINT & WHATSAPP ----------
+      function buildBillHtml(bill) {
+        const firm = state.shopProfile || {};
+        const gstin = (firm.gstin || '').trim();
+        const rows = (bill.items || []).map(function (it, idx) {
+          return (
+            '<tr style="border-bottom:1px solid #e2e8f0;">' +
+              '<td style="padding:7px 4px;font-size:12px;">' + (idx + 1) + '. <strong>' + escHtml(it.name) + '</strong> <span style="color:#64748b;">(' + escHtml(it.size) + ')</span></td>' +
+              '<td style="padding:7px 4px;font-size:12px;text-align:center;">' + it.boxes + '</td>' +
+              '<td style="padding:7px 4px;font-size:12px;text-align:right;">' + formatINR(it.ratePerBox) + '</td>' +
+              '<td style="padding:7px 4px;font-size:12px;text-align:right;font-weight:700;">' + formatINR(it.boxes * it.ratePerBox) + '</td>' +
+            '</tr>'
+          );
+        }).join('');
+
+        return (
+          '<div style="font-family:Inter,sans-serif;color:#0f172a;max-width:720px;margin:0 auto;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding-bottom:10px;border-bottom:2px solid #e2e8f0;margin-bottom:12px;">' +
+              '<div>' +
+                '<div style="font-size:19px;font-weight:900;">' + escHtml(firm.name || 'TilePro Showroom') + '</div>' +
+                (firm.address ? '<div style="font-size:11px;color:#475569;margin-top:2px;">' + escHtml(firm.address) + '</div>' : '') +
+                (firm.phone ? '<div style="font-size:11px;color:#475569;">Ph: ' + escHtml(firm.phone) + '</div>' : '') +
+                (gstin ? '<div style="font-size:12px;margin-top:3px;">GSTIN: <strong>' + escHtml(gstin) + '</strong></div>' : '') +
+              '</div>' +
+              '<div style="text-align:right;">' +
+                '<div style="font-size:13px;font-weight:900;color:#b45309;">BILL OF SUPPLY</div>' +
+                '<div style="font-size:11px;font-weight:700;">No: ' + escHtml(bill.id) + '</div>' +
+                '<div style="font-size:11px;color:#64748b;">' + escHtml(bill.date) + '</div>' +
+                '<div style="font-size:11px;font-weight:700;color:#0f766e;margin-top:2px;">Payment: ' + escHtml(bill.paymentMode || 'Cash') + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:12px;">' +
+              '<div><strong>Bill To:</strong> ' + escHtml(bill.customerName) + (bill.customerPhone ? ' (' + escHtml(bill.customerPhone) + ')' : '') + '</div>' +
+              (bill.customerAddress ? '<div style="margin-top:2px;color:#334155;"><strong>Address:</strong> ' + escHtml(bill.customerAddress) + '</div>' : '') +
+            '</div>' +
+            '<table style="width:100%;border-collapse:collapse;margin-bottom:12px;">' +
+              '<thead><tr style="border-bottom:2px solid #cbd5e1;text-align:left;font-size:11px;color:#475569;">' +
+                '<th style="padding:6px 4px;">Tile Design</th>' +
+                '<th style="padding:6px 4px;text-align:center;">Boxes</th>' +
+                '<th style="padding:6px 4px;text-align:right;">Rate/Bx</th>' +
+                '<th style="padding:6px 4px;text-align:right;">Amount</th>' +
+              '</tr></thead>' +
+              '<tbody>' + rows + '</tbody>' +
+            '</table>' +
+            '<div style="margin-left:auto;max-width:260px;font-size:12px;space-y:4px;">' +
+              '<div style="display:flex;justify-content:space-between;padding:2px 0;"><span>Subtotal (' + bill.totalBoxes + ' bx)</span><strong>' + formatINR(bill.subtotal) + '</strong></div>' +
+              (bill.discount > 0 ? '<div style="display:flex;justify-content:space-between;padding:2px 0;color:#dc2626;"><span>Discount</span><strong>−' + formatINR(bill.discount) + '</strong></div>' : '') +
+              (bill.transport > 0 ? '<div style="display:flex;justify-content:space-between;padding:2px 0;"><span>Transport</span><strong>+' + formatINR(bill.transport) + '</strong></div>' : '') +
+              '<div style="display:flex;justify-content:space-between;padding:8px 0 0;margin-top:6px;border-top:2px solid #0f172a;font-size:15px;font-weight:900;"><span>Grand Total</span><span style="color:#b45309;">' + formatINR(bill.grandTotal) + '</span></div>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      function openBillPreview(bill) {
+        previewedBill = bill;
+        document.getElementById('invoice-preview-body').innerHTML = buildBillHtml(bill);
+        document.getElementById('invoice-preview-modal').classList.remove('hidden');
+      }
+
+      function previewCurrentBill() {
+        if (billItems.length === 0) return showToast('Add at least one tile to view bill');
+        openBillPreview(buildCurrentBillObject('EST'));
+      }
+
+      function viewSavedBill(billId, autoPrint) {
+        const bill = state.quotes.find(function (q) { return q.id === billId; });
+        if (!bill) return;
+        if (autoPrint) {
+          const printArea = document.getElementById('print-area');
+          printArea.innerHTML = buildBillHtml(bill);
+          printArea.classList.remove('hidden');
+          window.print();
+          setTimeout(function () { printArea.classList.add('hidden'); }, 300);
+        } else {
+          openBillPreview(bill);
+        }
+      }
+
+      function closeBillPreviewModal() {
+        document.getElementById('invoice-preview-modal').classList.add('hidden');
+      }
+
+      function printPreviewedBill() {
+        if (!previewedBill) return;
+        const printArea = document.getElementById('print-area');
+        printArea.innerHTML = buildBillHtml(previewedBill);
+        printArea.classList.remove('hidden');
+        window.print();
+        setTimeout(function () { printArea.classList.add('hidden'); }, 300);
+      }
+
+      function sharePreviewedBillWhatsApp() {
+        if (!previewedBill) return;
+        const b = previewedBill;
+        const firm = state.shopProfile || {};
+        const gstin = (firm.gstin || '').trim();
+        const lines = (b.items || []).map(function (it, idx) {
+          return (idx + 1) + '. ' + it.name + ' (' + it.size + ') - ' + it.boxes + ' bx @ ' + formatINR(it.ratePerBox) + ' = ' + formatINR(it.boxes * it.ratePerBox);
+        }).join('\n');
+        const text =
+          '*' + (firm.name || 'TilePro Showroom') + '*\n' +
+          (firm.address ? firm.address + '\n' : '') +
+          (gstin ? 'GSTIN: ' + gstin + '\n' : '') +
+          'Bill of Supply (' + b.id + ')\n' +
+          'Customer: ' + b.customerName + (b.customerPhone ? ' (' + b.customerPhone + ')' : '') + '\n' +
+          (b.customerAddress ? 'Address: ' + b.customerAddress + '\n' : '') +
+          'Payment Mode: ' + (b.paymentMode || 'Cash') + '\n\n' +
+          lines + '\n\n' +
+          'Total Boxes: ' + b.totalBoxes + '\n' +
+          'Grand Total: *' + formatINR(b.grandTotal) + '*';
+        window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+      }
+
+      // ---------- TAB 4: BOOKS (SALE, PURCHASE, STOCK, CUSTOMERS) ----------
+      function switchBookSubtab(sub) {
+        activeBookSubtab = sub;
+        ['sales', 'purchases', 'stock', 'customers'].forEach(function (k) {
+          document.getElementById('book-sub-' + k).classList.toggle('hidden', k !== sub);
+          const btn = document.getElementById('subtab-btn-' + k);
+          btn.className = k === sub
+            ? 'py-2 rounded-xl text-[11px] font-extrabold bg-amber-600 text-white'
+            : 'py-2 rounded-xl text-[11px] font-extrabold text-slate-500';
+        });
+        renderBooksTab();
+      }
+
+      function renderBooksTab() {
+        // 1. Sale Book
+        const totalRev = state.quotes.reduce(function (s, q) { return s + (Number(q.grandTotal) || 0); }, 0);
+        const totalBx = state.quotes.reduce(function (s, q) { return s + (Number(q.totalBoxes) || 0); }, 0);
+        document.getElementById('salebook-total-rev').textContent = formatINR(totalRev);
+        document.getElementById('salebook-total-boxes').textContent = totalBx + ' bx';
+
+        const saleList = document.getElementById('salebook-list');
+        saleList.innerHTML = state.quotes.length === 0
+          ? '<div class="text-center py-8 text-xs text-slate-400">No sales recorded yet.</div>'
+          : state.quotes.map(function (q) {
+              return (
+                '<div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 space-y-2">' +
+                  '<div class="flex items-start justify-between gap-2">' +
+                    '<div>' +
+                      '<div class="text-xs font-black">' + escHtml(q.customerName) + ' <span class="text-amber-600">(' + escHtml(q.id) + ')</span></div>' +
+                      '<div class="text-[11px] text-slate-500">' + escHtml(q.date) + ' • ' + q.totalBoxes + ' bx • ' + escHtml(q.paymentMode || 'Cash') + ' • By ' + escHtml(q.createdBy) + '</div>' +
+                      (q.customerAddress ? '<div class="text-[11px] text-slate-400">' + escHtml(q.customerAddress) + '</div>' : '') +
+                    '</div>' +
+                    '<div class="text-sm font-black text-emerald-600 shrink-0">' + formatINR(q.grandTotal) + '</div>' +
+                  '</div>' +
+                  '<div class="flex gap-2 pt-1 border-t border-slate-100 dark:border-slate-800">' +
+                    '<button type="button" onclick="viewSavedBill(\'' + q.id + '\', false)" class="flex-1 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-[11px] font-extrabold">View Bill</button>' +
+                    '<button type="button" onclick="viewSavedBill(\'' + q.id + '\', true)" class="flex-1 py-1.5 rounded-xl bg-slate-900 dark:bg-amber-600 text-white text-[11px] font-extrabold">Print</button>' +
+                  '</div>' +
+                '</div>'
+              );
+            }).join('');
+
+        // 2. Purchase Book
+        const purTileSel = document.getElementById('pur-tile');
+        purTileSel.innerHTML = state.tiles.map(function (t) {
+          return '<option value="' + t.id + '">' + escHtml(t.name) + ' (' + escHtml(t.size) + ')</option>';
+        }).join('');
+
+        const purList = document.getElementById('purchasebook-list');
+        purList.innerHTML = state.purchases.length === 0
+          ? '<div class="text-center py-8 text-xs text-slate-400">No purchases recorded yet.</div>'
+          : state.purchases.map(function (p) {
+              return (
+                '<div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">' +
+                  '<div>' +
+                    '<div class="text-xs font-black">' + escHtml(p.supplier) + ' — ' + escHtml(p.tileName) + '</div>' +
+                    '<div class="text-[11px] text-slate-500">Inv: ' + escHtml(p.invNo) + ' • +' + p.boxes + ' bx @ ₹' + Math.round(p.rateBox) + '/bx • ' + escHtml(p.date) + '</div>' +
+                  '</div>' +
+                  '<div class="text-sm font-black text-sky-600 shrink-0">' + formatINR(p.totalAmount) + '</div>' +
+                '</div>'
+              );
+            }).join('');
+
+        // 3. Stock Status
+        const stockList = document.getElementById('stock-status-list');
+        const sortedTiles = state.tiles.slice().sort(function (a, b) { return a.stockBoxes - b.stockBoxes; });
+        stockList.innerHTML = sortedTiles.map(function (t) {
+          const low = t.stockBoxes < 15;
+          return (
+            '<div class="bg-white dark:bg-slate-900 rounded-2xl p-3 border ' + (t.stockBoxes <= 0 ? 'border-rose-400' : low ? 'border-amber-300' : 'border-slate-200 dark:border-slate-800') + ' flex items-center justify-between gap-2">' +
+              '<div class="min-w-0">' +
+                '<div class="text-xs font-black truncate">' + escHtml(t.name) + '</div>' +
+                '<div class="text-[11px] text-slate-500">' + escHtml(t.size) + ' • ' + escHtml(t.color || 'Standard') + (t.stockBoxes <= 0 ? ' • <span class="text-rose-600 font-bold">OUT OF STOCK</span>' : low ? ' • <span class="text-amber-600 font-bold">LOW STOCK</span>' : '') + '</div>' +
+              '</div>' +
+              '<div class="flex items-center gap-1.5 shrink-0">' +
+                '<button type="button" onclick="adjustStockAudited(\'' + t.id + '\', -1)" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 font-black">−</button>' +
+                '<span class="w-12 text-center text-xs font-black ' + (low ? 'text-rose-600' : 'text-emerald-600') + '">' + t.stockBoxes + ' bx</span>' +
+                '<button type="button" onclick="adjustStockAudited(\'' + t.id + '\', 1)" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 font-black">+</button>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+
+        // 4. Customer History
+        const custMap = {};
+        state.quotes.forEach(function (q) {
+          const key = (q.customerPhone || q.customerName || 'Walk-in').toLowerCase();
+          if (!custMap[key]) {
+            custMap[key] = { name: q.customerName, phone: q.customerPhone, spent: 0, boxes: 0, lastVisit: q.date, bills: [] };
+          }
+          custMap[key].spent += Number(q.grandTotal) || 0;
+          custMap[key].boxes += Number(q.totalBoxes) || 0;
+          custMap[key].bills.push(q);
+        });
+        const customers = Object.values(custMap);
+        const custWrap = document.getElementById('customer-history-list');
+        custWrap.innerHTML = customers.length === 0
+          ? '<div class="text-center py-8 text-xs text-slate-400">No customer history yet.</div>'
+          : customers.map(function (c, i) {
+              const billRows = c.bills.map(function (b) {
+                return '<div class="flex items-center justify-between text-[11px] py-1 border-t border-slate-100 dark:border-slate-800">' +
+                  '<span>' + escHtml(b.id) + ' • ' + escHtml(b.date) + ' (' + b.totalBoxes + ' bx)</span>' +
+                  '<button type="button" onclick="viewSavedBill(\'' + b.id + '\', false)" class="font-bold text-amber-600">' + formatINR(b.grandTotal) + ' →</button>' +
+                '</div>';
+              }).join('');
+              return (
+                '<details class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-800">' +
+                  '<summary class="flex items-center justify-between cursor-pointer list-none">' +
+                    '<div>' +
+                      '<div class="text-xs font-black">' + escHtml(c.name) + (c.phone ? ' (' + escHtml(c.phone) + ')' : '') + '</div>' +
+                      '<div class="text-[11px] text-slate-500">' + c.bills.length + ' bills • ' + c.boxes + ' boxes • Last: ' + escHtml(c.lastVisit) + '</div>' +
+                    '</div>' +
+                    '<div class="text-sm font-black text-amber-600">' + formatINR(c.spent) + '</div>' +
+                  '</summary>' +
+                  '<div class="mt-2 pt-1">' + billRows + '</div>' +
+                '</details>'
+              );
+            }).join('');
+      }
+
+      function savePurchaseEntry() {
+        const supplier = (document.getElementById('pur-supplier').value || '').trim();
+        const invNo = (document.getElementById('pur-invno').value || '').trim() || 'N/A';
+        const tileId = document.getElementById('pur-tile').value;
+        const boxes = Math.max(1, parseInt(document.getElementById('pur-boxes').value, 10) || 1);
+        const rateBox = Math.max(0, parseFloat(document.getElementById('pur-rate').value) || 0);
+        const addToStock = document.getElementById('pur-add-stock').checked;
+
+        if (!supplier) return showToast('Enter Supplier / Factory Name');
+        const tile = state.tiles.find(function (t) { return t.id === tileId; });
+        if (!tile) return showToast('Select a Tile Design');
+
+        const entry = {
+          id: 'PUR-' + Date.now(),
+          supplier: supplier,
+          invNo: invNo,
+          tileId: tile.id,
+          tileName: tile.name,
+          boxes: boxes,
+          rateBox: rateBox,
+          totalAmount: boxes * rateBox,
+          addedBy: currentUser ? currentUser.name : 'Staff',
+          date: nowStamp()
+        };
+
+        if (addToStock) {
+          tile.stockBoxes = (Number(tile.stockBoxes) || 0) + boxes;
+        }
+        state.purchases.unshift(entry);
+        logActivity('PURCHASE_INWARD', 'Purchased ' + boxes + ' bx of "' + tile.name + '" from ' + supplier + ' (' + formatINR(entry.totalAmount) + ')' + (addToStock ? ' [Added to Stock]' : ''));
+
+        document.getElementById('pur-supplier').value = '';
+        document.getElementById('pur-invno').value = '';
+        refreshAllViews();
+        showToast('Purchase saved' + (addToStock ? ' & added +' + boxes + ' bx to stock!' : '!'));
+      }
+
+      function adjustStockAudited(tileId, delta) {
+        const tile = state.tiles.find(function (t) { return t.id === tileId; });
+        if (!tile) return;
+        const prev = Number(tile.stockBoxes) || 0;
+        const next = Math.max(0, prev + delta);
+        if (prev === next) return;
+        tile.stockBoxes = next;
+        logActivity('STOCK_ADJUST', 'Adjusted "' + tile.name + '" stock: ' + prev + ' → ' + next + ' bx');
+        refreshAllViews();
+      }
+
+      // ---------- TAB 5: OWNER LIVE DASHBOARD ----------
+      function renderOwnerDashboard() {
+        const salesSum = state.quotes.reduce(function (s, q) { return s + (Number(q.grandTotal) || 0); }, 0);
+        const purSum = state.purchases.reduce(function (s, p) { return s + (Number(p.totalAmount) || 0); }, 0);
+        document.getElementById('owner-stat-sales').textContent = formatINR(salesSum);
+        document.getElementById('owner-stat-purchases').textContent = formatINR(purSum);
+
+        if (state.shopProfile) {
+          document.getElementById('owner-shop-name').value = state.shopProfile.name || '';
+          document.getElementById('owner-shop-gstin').value = state.shopProfile.gstin || '';
+          document.getElementById('owner-shop-phone').value = state.shopProfile.phone || '';
+          document.getElementById('owner-shop-address').value = state.shopProfile.address || '';
+        }
+        document.getElementById('owner-cloud-url').value = state.cloudUrl || '';
+
+        // Staff list (Masked PINs)
+        document.getElementById('owner-staff-list').innerHTML = state.staffList.map(function (s) {
+          return (
+            '<div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800">' +
+              '<div>' +
+                '<div class="text-xs font-black">' + escHtml(s.name) + '</div>' +
+                '<div class="text-[11px] text-slate-400 font-bold">PIN: •••• (Hidden)</div>' +
+              '</div>' +
+              '<div class="flex gap-1.5">' +
+                '<button type="button" onclick="openStaffPinModal(\'' + s.id + '\')" class="px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-700 text-[11px] font-extrabold">Change PIN</button>' +
+                '<button type="button" onclick="removeStaffMember(\'' + s.id + '\')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 text-[11px] font-extrabold">Remove</button>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+
+        // Audit Trail
+        const feed = document.getElementById('owner-audit-feed');
+        feed.innerHTML = state.activityLogs.length === 0
+          ? '<div class="text-xs text-slate-400 py-4 text-center">No staff edits logged yet.</div>'
+          : state.activityLogs.slice(0, 40).map(function (l) {
+              return (
+                '<div class="p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-800">' +
+                  '<div class="flex items-center justify-between text-[10px] font-bold text-slate-400">' +
+                    '<span>' + escHtml(l.actor) + ' • ' + escHtml(l.action) + '</span>' +
+                    '<span>' + escHtml(l.time) + '</span>' +
+                  '</div>' +
+                  '<div class="text-xs font-semibold mt-0.5">' + escHtml(l.detail) + '</div>' +
+                '</div>'
+              );
+            }).join('');
+      }
+
+      function saveFirmSettingsFromOwner() {
+        const name = (document.getElementById('owner-shop-name').value || '').trim();
+        const gstin = (document.getElementById('owner-shop-gstin').value || '').trim().toUpperCase();
+        const phone = (document.getElementById('owner-shop-phone').value || '').trim();
+        const address = (document.getElementById('owner-shop-address').value || '').trim();
+        if (!name) return showToast('Firm name cannot be empty');
+
+        state.shopProfile = Object.assign({}, state.shopProfile || {}, {
+          name: name, gstin: gstin, phone: phone, address: address
+        });
+        document.getElementById('header-firm-name').textContent = name;
+        logActivity('UPDATE_FIRM', 'Updated Firm/GSTIN settings: ' + name + (gstin ? ' (GSTIN: ' + gstin + ')' : ''));
+        renderOwnerDashboard();
+        showToast('Firm & GSTIN settings saved!');
+      }
+
+      function addStaffMember() {
+        const name = (document.getElementById('new-staff-name').value || '').trim();
+        const pin = (document.getElementById('new-staff-pin').value || '').trim();
+        if (!name || !/^\d{4}$/.test(pin)) return showToast('Enter staff name & 4-digit PIN');
+        state.staffList.push({ id: 'staff-' + Date.now(), name: name, pin: pin });
+        document.getElementById('new-staff-name').value = '';
+        document.getElementById('new-staff-pin').value = '';
+        logActivity('ADD_STAFF', 'Added staff login for ' + name);
+        renderOwnerDashboard();
+        showToast('Staff member added!');
+      }
+
+      function openStaffPinModal(staffId) {
+        const s = state.staffList.find(function (x) { return x.id === staffId; });
+        if (!s) return;
+        document.getElementById('staff-pin-modal-title').textContent = 'Change PIN: ' + s.name;
+        document.getElementById('staff-pin-target-id').value = s.id;
+        document.getElementById('staff-pin-new-val').value = '';
+        document.getElementById('staff-pin-modal').classList.remove('hidden');
+      }
+
+      function closeStaffPinModal() {
+        document.getElementById('staff-pin-modal').classList.add('hidden');
+      }
+
+      function confirmChangeStaffPin() {
+        const id = document.getElementById('staff-pin-target-id').value;
+        const pin = (document.getElementById('staff-pin-new-val').value || '').trim();
+        if (!/^\d{4}$/.test(pin)) return showToast('Enter a valid 4-digit PIN');
+        const s = state.staffList.find(function (x) { return x.id === id; });
+        if (!s) return;
+        s.pin = pin;
+        logActivity('CHANGE_STAFF_PIN', 'Updated login PIN for ' + s.name);
+        closeStaffPinModal();
+        renderOwnerDashboard();
+        showToast('Staff PIN updated!');
+      }
+
+      function removeStaffMember(staffId) {
+        const s = state.staffList.find(function (x) { return x.id === staffId; });
+        state.staffList = state.staffList.filter(function (x) { return x.id !== staffId; });
+        if (s) logActivity('REMOVE_STAFF', 'Removed staff login for ' + s.name);
+        renderOwnerDashboard();
+        showToast('Staff removed');
+      }
+
+      // ---------- OWNER PIN VIA OTP ----------
+      function generateOwnerOtp() {
+        generatedOwnerOtp = String(Math.floor(100000 + Math.random() * 900000));
+        document.getElementById('owner-otp-display').textContent = generatedOwnerOtp;
+        document.getElementById('owner-otp-panel').classList.remove('hidden');
+        showToast('6-digit OTP generated');
+      }
+
+      function sendOtpViaWhatsApp() {
+        if (!generatedOwnerOtp) return;
+        const phone = (state.shopProfile && state.shopProfile.phone || '').replace(/\D/g, '');
+        const msg = 'Your TilePro Owner PIN reset OTP is: ' + generatedOwnerOtp;
+        window.open('https://wa.me/' + phone + '?text=' + encodeURIComponent(msg), '_blank');
+      }
+
+      function verifyOtpAndChangeOwnerPin() {
+        const enteredOtp = (document.getElementById('owner-otp-input').value || '').trim();
+        const newPin = (document.getElementById('owner-new-pin-input').value || '').trim();
+        if (!generatedOwnerOtp || enteredOtp !== generatedOwnerOtp) return showToast('Invalid 6-digit OTP');
+        if (!/^\d{4}$/.test(newPin)) return showToast('Enter a valid 4-digit new Owner PIN');
+        state.shopProfile.ownerPin = newPin;
+        generatedOwnerOtp = null;
+        document.getElementById('owner-otp-input').value = '';
+        document.getElementById('owner-new-pin-input').value = '';
+        document.getElementById('owner-otp-panel').classList.add('hidden');
+        logActivity('OWNER_PIN_RESET', 'Owner PIN updated via OTP verification');
+        renderOwnerDashboard();
+        showToast('Owner PIN updated successfully!');
+      }
+
+      // ---------- BACKUP & RESTORE ----------
+      function downloadJsonBackup() {
+        try {
+          const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'tilepro_backup_' + new Date().toISOString().slice(0, 10) + '.json';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('JSON backup downloaded!');
+        } catch (e) {
+          showToast('Backup download failed');
+        }
+      }
+
+      function restoreJsonBackup(event) {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          try {
+            const parsed = JSON.parse(e.target.result);
+            if (!parsed || typeof parsed !== 'object') throw new Error('Invalid');
+            state = Object.assign(state, parsed);
+            saveLocalState(true);
+            refreshAllViews();
+            showToast('Backup restored successfully!');
+          } catch (err) {
+            showToast('Invalid JSON backup file');
+          }
+        };
+        reader.readAsText(file);
+        event.target.value = '';
+      }
+
+      function saveCloudConfigFromOwner() {
+        state.cloudUrl = (document.getElementById('owner-cloud-url').value || '').trim();
+        saveLocalState(true);
+        showToast(state.cloudUrl ? 'Cloud URL saved & pushed!' : 'Cloud sync disabled');
+      }
+
+      // ---------- INLINE PWA MANIFEST ----------
+      function registerInlineManifest() {
+        try {
+          const manifest = {
+            name: 'TilePro India — Showroom Manager',
+            short_name: 'TilePro',
+            start_url: '.',
+            display: 'standalone',
+            background_color: '#f8fafc',
+            theme_color: '#d97706'
+          };
+          const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+          const link = document.createElement('link');
+          link.rel = 'manifest';
+          link.href = URL.createObjectURL(blob);
+          document.head.appendChild(link);
+        } catch (e) {}
+      }
+
+      // ---------- EXPOSE HANDLERS TO WINDOW ----------
+      Object.assign(window, {
+        completeFirmSetup: completeFirmSetup,
+        syncExistingFirmFromCloud: syncExistingFirmFromCloud,
+        selectLoginRole: selectLoginRole,
+        tapPinKey: tapPinKey,
+        clearPinKey: clearPinKey,
+        backspacePinKey: backspacePinKey,
+        handlePinLogin: handlePinLogin,
+        logoutUser: logoutUser,
+        toggleDarkMode: toggleDarkMode,
+        switchTab: switchTab,
+        renderCatalog: renderCatalog,
+        selectCatalogCategory: selectCatalogCategory,
+        openTileModal: openTileModal,
+        closeTileModal: closeTileModal,
+        pickColorPreset: pickColorPreset,
+        onColorWheelInput: onColorWheelInput,
+        onTileSizePresetChange: onTileSizePresetChange,
+        syncDualPrice: syncDualPrice,
+        saveTileFromModal: saveTileFromModal,
+        onCalcSourceChange: onCalcSourceChange,
+        sendTileToCalculator: sendTileToCalculator,
+        calculateTileNeeds: calculateTileNeeds,
+        sendCalcToBill: sendCalcToBill,
+        addTileDirectToBill: addTileDirectToBill,
+        addSelectedTileToBill: addSelectedTileToBill,
+        updateBillItemBoxes: updateBillItemBoxes,
+        renderBillTotals: renderBillTotals,
+        previewCurrentBill: previewCurrentBill,
+        saveBillToSaleBook: saveBillToSaleBook,
+        viewSavedBill: viewSavedBill,
+        closeBillPreviewModal: closeBillPreviewModal,
+        printPreviewedBill: printPreviewedBill,
+        sharePreviewedBillWhatsApp: sharePreviewedBillWhatsApp,
+        switchBookSubtab: switchBookSubtab,
+        savePurchaseEntry: savePurchaseEntry,
+        adjustStockAudited: adjustStockAudited,
+        saveFirmSettingsFromOwner: saveFirmSettingsFromOwner,
+        addStaffMember: addStaffMember,
+        openStaffPinModal: openStaffPinModal,
+        closeStaffPinModal: closeStaffPinModal,
+        confirmChangeStaffPin: confirmChangeStaffPin,
+        removeStaffMember: removeStaffMember,
+        generateOwnerOtp: generateOwnerOtp,
+        sendOtpViaWhatsApp: sendOtpViaWhatsApp,
+        verifyOtpAndChangeOwnerPin: verifyOtpAndChangeOwnerPin,
+        downloadJsonBackup: downloadJsonBackup,
+        restoreJsonBackup: restoreJsonBackup,
+        saveCloudConfigFromOwner: saveCloudConfigFromOwner,
+        pullStateFromCloud: pullStateFromCloud
+      });
+
+      // ---------- BOOTSTRAP ----------
+      registerInlineManifest();
+      loadLocalState();
+      if (!state.shopProfile || !state.shopProfile.name) {
+        showScreen('setup');
+      } else {
+        document.getElementById('login-firm-name').textContent = state.shopProfile.name;
+        showScreen('login');
+      }
+    })();
+  </script>
+</body>
+</html>
