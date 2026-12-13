@@ -921,7 +921,7 @@ const DEFAULT_DRIVE_URL = 'https://script.google.com/macros/s/AKfycbzbYlXilZktZl
         if (!Array.isArray(state.purchases)) state.purchases = [];
         if (!Array.isArray(state.staffList)) state.staffList = [];
         if (!Array.isArray(state.activityLogs)) state.activityLogs = [];
-        if (!state.driveUrl) state.driveUrl = DEFAULT_DRIVE_URL;
+        if (!state.cloudUrl) state.cloudUrl = DEFAULT_DRIVE_URL;
         return;
       }
     }
@@ -929,7 +929,7 @@ const DEFAULT_DRIVE_URL = 'https://script.google.com/macros/s/AKfycbzbYlXilZktZl
     console.error('Load state error:', e);
   }
   seedDefaultData();
-  if (!state.driveUrl) state.driveUrl = DEFAULT_DRIVE_URL;
+  if (!state.cloudUrl) state.cloudUrl = DEFAULT_DRIVE_URL;
 }
 
       function saveLocalState(pushCloud) {
@@ -2133,12 +2133,12 @@ const DEFAULT_DRIVE_URL = 'https://script.google.com/macros/s/AKfycbzbYlXilZktZl
         pullStateFromCloud: pullStateFromCloud
       });
 
-  // ---------- BOOTSTRAP ----------
+// ---------- BOOTSTRAP ----------
 registerInlineManifest();
 loadLocalState();
 if (!state.shopProfile || !state.shopProfile.name) {
   showScreen('setup');
-  if (state.driveUrl) {
+  if (state.cloudUrl) {
     pullStateFromCloud(true).then(() => {
       if (state.shopProfile && state.shopProfile.name) {
         document.getElementById('login-firm-name').textContent = state.shopProfile.name;
@@ -2149,7 +2149,7 @@ if (!state.shopProfile || !state.shopProfile.name) {
 } else {
   document.getElementById('login-firm-name').textContent = state.shopProfile.name;
   showScreen('login');
-  if (state.driveUrl) {
+  if (state.cloudUrl) {
     pullStateFromCloud(true).catch(() => {});
   }
 }
