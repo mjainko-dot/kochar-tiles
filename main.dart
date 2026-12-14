@@ -493,7 +493,7 @@ class CustomerKhataSummary {
   double returned = 0;
   double jama = 0;
   double balance = 0;
-final List<Map<String, dynamic>> entries = [];
+  final List> entries = [];
 
   CustomerKhataSummary(this.key, this.name, this.phone);
 }
